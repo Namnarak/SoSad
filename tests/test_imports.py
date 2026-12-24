@@ -5,7 +5,7 @@ import sosad
 
 def test_version() -> None:
     """Test version is defined."""
-    assert sosad.__version__ == "0.4.7"
+    assert sosad.__version__ == "0.4.8"
 
 
 def test_core_imports() -> None:
