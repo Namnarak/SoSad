@@ -26,10 +26,10 @@ async def ping(ctx: sosad.InteractionContext) -> None:
 bot.run()
 ```
 
-!!! warning "Read before using in production"
-    Some features are incomplete or behave differently from what their names
-    suggest. In the `discord.py` compatibility layer, **slash commands currently
-    fail when invoked** and permission checks are **not enforced**. See [Known limitations](guides/limitations.md).
+!!! warning "Using 0.4.5 from PyPI?"
+    These pages describe the current source, which fixes serious bugs still
+    present in the published 0.4.5 release, including unenforced permission checks.
+    See [Known limitations](guides/limitations.md#fixed-after-045).
 
 [Get started](guides/installation.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/Namnarak/SoSad){ .md-button }

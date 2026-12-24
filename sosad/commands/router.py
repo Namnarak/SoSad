@@ -97,7 +97,18 @@ def _resolve_annotations(
     try:
         return typing.get_type_hints(handler)
     except Exception:
-        return {}
+        pass
+    # One unresolvable annotation must not leave all the others as strings.
+    hints: dict[str, Any] = {}
+    namespace = getattr(handler, "__globals__", {})
+    for name, annotation in getattr(handler, "__annotations__", {}).items():
+        if isinstance(annotation, str):
+            try:
+                annotation = eval(annotation, namespace)  # noqa: S307
+            except Exception:
+                continue
+        hints[name] = annotation
+    return hints
 
 
 def build_handler_args(
@@ -128,11 +139,14 @@ def build_handler_args(
 
 
 def get_di_params(handler: Any) -> dict[str, inspect.Parameter]:
+    """Parameters to inject, with their annotations resolved to real types."""
     hints = _resolve_annotations(handler)
     sig = inspect.signature(handler)
     di_params: dict[str, inspect.Parameter] = {}
     for name, param in sig.parameters.items():
         if name in ("ctx", "self", "cls"):
+            continue
+        if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
             continue
         if param.annotation is inspect.Parameter.empty:
             continue
@@ -141,7 +155,9 @@ def get_di_params(handler: Any) -> dict[str, inspect.Parameter]:
             continue
         if ann in _PRIMITIVE_TYPES:
             continue
-        di_params[name] = param
+        if ann is Any or isinstance(ann, str):
+            continue
+        di_params[name] = param.replace(annotation=ann)
     return di_params
 
 

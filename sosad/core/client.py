@@ -134,7 +134,6 @@ class Client(BaseClient):
         self._init_registry_and_router()
         self._setup_listeners()
         self._attach_event_dispatcher()
-        self._start_tasks()
 
         cmd_count = self._registry.command_count if self._registry else 0
         logger.info("SoSad v%s (Gateway) starting with %d commands...", __version__, cmd_count)
@@ -161,6 +160,7 @@ class Client(BaseClient):
         @self._bot.listen(hikari.StartedEvent)
         async def on_started(event: hikari.StartedEvent) -> None:
             logger.info("SoSad connected as %s", self.bot.get_me())
+            client._start_tasks()
             if client._sync_commands:
                 await client._sync_all_commands()
 

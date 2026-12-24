@@ -3,20 +3,30 @@
 SoSad offers a **partial** `discord.py` compatibility layer. It is not a drop-in
 replacement.
 
-!!! failure "Slash commands do not work in this release"
-    Every slash command registered through the compatibility layer
-    (`@bot.command`, hybrid commands, `app_commands`, `bot.tree.command`) syncs to
-    Discord but raises `AttributeError: 'str' object has no attribute '__name__'`
-    when invoked, so its callback never runs. `!` prefix commands are not
-    affected. Use the native [`sosad.slash_command`](commands.md) until this is
-    fixed. The sections below describe how registration behaves.
+!!! danger "Not yet released"
+    In the published 0.4.5 release, compat slash commands fail when invoked and
+    permission decorators are ignored (including on `!` commands). Both are fixed
+    in the source; install from Git until a new release is out.
 
-!!! danger "Permission decorators are not enforced"
-    `commands.has_permissions`, `has_guild_permissions`, `bot_has_permissions`,
-    `has_any_role`, `is_owner`, `guild_only` (from `commands`), `cooldown` and
-    `dynamic_cooldown` are accepted but **do nothing**. Anyone can run the command.
-    Check permissions inside the handler, or use native
-    [checks](checks.md), before deploying.
+## Checks and cooldowns
+
+These are enforced on slash, hybrid and `!` commands:
+
+| Check | Notes |
+|---|---|
+| `has_permissions` | Channel permissions |
+| `has_guild_permissions` | Server-wide permissions |
+| `bot_has_permissions` | The bot's channel permissions |
+| `has_any_role` | Role IDs or names |
+| `is_owner` | `owner_id` / `owner_ids`, otherwise the application owner or team |
+| `guild_only` | |
+| `cooldown`, `dynamic_cooldown` | In memory. `BucketType.role` is treated as per server |
+| `cog_check`, `interaction_check`, `bot.add_check` | Cog, tree and global predicates |
+
+A failed check raises `sosad.CheckFailed` (cooldowns raise `sosad.RateLimited`),
+not the `discord.py` exception classes. Slash commands reply with an ephemeral
+message; `!` commands only log it. If a check cannot be evaluated, the command is
+refused. For `!` commands, permissions are fetched over REST on each use.
 
 ```python
 import discord                 # provided by the sosad package

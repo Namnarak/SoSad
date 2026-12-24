@@ -304,6 +304,12 @@ class View(metaclass=_ViewMeta):
 
             async def dispatch(ctx: Any, _item=item) -> Any:
                 interaction = getattr(ctx, "interaction", ctx)
+                check = getattr(self, "interaction_check", None)
+                if check is not None:
+                    from sosad.compat.interaction import wrap_interaction
+
+                    if not await _maybe_await(check(wrap_interaction(interaction))):
+                        return None
                 if (
                     isinstance(_item, Select)
                     and isinstance(interaction, hikari.ComponentInteraction)

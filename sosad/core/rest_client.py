@@ -116,7 +116,6 @@ class RESTClient(BaseClient):
         self._auto_discover_plugins()
         self._load_pending_plugins()
         self._init_registry_and_router()
-        self._start_tasks()
 
         if self._server_mode == "custom":
             self._run_custom_server(
@@ -184,6 +183,7 @@ class RESTClient(BaseClient):
             )
         if self._sync_commands:
             self._bot.add_startup_callback(self._sync_all_commands)
+        self._bot.add_startup_callback(self._start_tasks_on_startup)
 
         cmd_count = self._registry.command_count if self._registry else 0
         logger.info("SoSad v%s (REST/hikari) starting with %d commands...", __version__, cmd_count)
@@ -292,6 +292,7 @@ class RESTClient(BaseClient):
 
         async def on_startup(_: web.Application) -> None:
             rest_client.start()
+            self._start_tasks()
             if self._sync_commands and self._registry is not None:
                 from sosad.commands.sync import CommandSyncer
 
@@ -332,6 +333,9 @@ class RESTClient(BaseClient):
             return
         await self._router.handle_interaction_event(interaction)
         return None
+
+    async def _start_tasks_on_startup(self, _: hikari.RESTBot) -> None:
+        self._start_tasks()
 
     async def _sync_all_commands(self, bot: hikari.RESTBot) -> None:
         """Synchronize scoped global commands once the REST client is open."""

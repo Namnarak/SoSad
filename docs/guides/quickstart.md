@@ -62,12 +62,9 @@ sosad new mybot --template rest       # also: components, minimal
 `sosad init` is the same command. The default template creates `bot.py`, `.env`,
 `.gitignore`, `pyproject.toml` and `plugins/`.
 
-!!! failure "The scaffold does not start as generated"
-    The `gateway` and `rest` templates combine a `plugins/` directory with a
-    `@sosad.task`, which raises `RuntimeError: There is no current event loop` on
-    startup. Delete the `@sosad.task` function (or the `plugins/` directory) from
-    the generated project. The `components` template's paginator code is also
-    broken. See [Known limitations](limitations.md).
+!!! note
+    In the published 0.4.5 release the default template crashes on startup; this is
+    fixed in the source. The `components` template's paginator code is still broken.
 
 ## Next
 

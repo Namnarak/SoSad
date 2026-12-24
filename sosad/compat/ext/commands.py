@@ -174,11 +174,11 @@ class _Check:
         self.value = value
 
     def __call__(self, target: Any) -> Any:
-        checks = list(getattr(target, "__sosad_compat_checks__", ()))
-        checks.append(self)
         if isinstance(target, Command):
-            target.checks = checks
+            target.checks.append(self)
         else:
+            checks = list(getattr(target, "__sosad_compat_checks__", ()))
+            checks.append(self)
             target.__sosad_compat_checks__ = tuple(checks)
         return target
 

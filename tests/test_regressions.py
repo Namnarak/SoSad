@@ -1,0 +1,197 @@
+"""Regressions that only show up when going through the real pipeline."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
+import hikari
+import pytest
+
+import sosad
+import sosad.compat as discord
+from sosad.commands.prefix import get_prefix_registry, handle_prefix_message
+from sosad.commands.registration import get_registry
+from sosad.compat.ext import commands
+from sosad.tasks.registry import get_task_registry
+
+GUILD = hikari.Snowflake(1)
+USER = hikari.Snowflake(2)
+
+
+@pytest.fixture(autouse=True)
+def clean_registries():
+    def clear() -> None:
+        get_registry().clear()
+        get_prefix_registry()._commands.clear()
+        get_task_registry().clear()
+
+    clear()
+    yield
+    clear()
+
+
+async def invoke(bot: Any, name: str, *, permissions: Any = hikari.Permissions.NONE) -> list:
+    client = bot._client if isinstance(bot, discord.Bot) else bot
+    client._init_registry_and_router()
+    errors: list[Exception] = []
+
+    async def capture(error: Exception, ctx: Any) -> None:
+        errors.append(error)
+
+    client.error_pipeline._handlers.clear()
+    client.on_error(Exception, capture)
+    interaction = MagicMock(spec=hikari.CommandInteraction)
+    interaction.command_name = name
+    interaction.options = []
+    interaction.resolved = None
+    interaction.guild_id = GUILD
+    interaction.user = MagicMock(id=USER)
+    interaction.member = MagicMock(permissions=permissions, role_ids=[])
+    await client._router._handle_raw_interaction(interaction)
+    return errors
+
+
+async def test_compat_slash_command_runs() -> None:
+    ran: list[bool] = []
+    bot = discord.Bot()
+
+    @bot.command(name="ping")
+    async def ping(ctx: Any) -> None:
+        ran.append(True)
+
+    assert await invoke(bot, "ping") == []
+    assert ran
+
+
+async def test_di_with_postponed_annotations() -> None:
+    class Database:
+        pass
+
+    seen: list[Any] = []
+
+    async def users(ctx: Any, db: Database) -> None:
+        seen.append(db)
+
+    # What ``from __future__ import annotations`` produces.
+    users.__annotations__ = {"db": "Database"}
+    users.__globals__["Database"] = Database
+    try:
+        sosad.slash_command("users", "d")(users)
+        client = sosad.Client(token="x", intents=hikari.Intents.NONE)
+        assert await invoke(client, "users") == []
+    finally:
+        del users.__globals__["Database"]
+    assert isinstance(seen[0], Database)
+
+
+@pytest.mark.parametrize("above", [True, False])
+async def test_compat_permissions_are_enforced(above: bool) -> None:
+    ran: list[bool] = []
+    bot = discord.Bot()
+    check = commands.has_permissions(ban_members=True)
+    register = bot.command(name="ban")
+
+    async def ban(ctx: Any) -> None:
+        ran.append(True)
+
+    check(register(ban)) if above else register(check(ban))
+
+    errors = await invoke(bot, "ban")
+    assert isinstance(errors[0], sosad.CheckFailed)
+    assert not ran
+
+    assert await invoke(bot, "ban", permissions=hikari.Permissions.BAN_MEMBERS) == []
+    assert ran
+
+
+async def test_stacked_checks_above_a_command_are_all_kept() -> None:
+    @commands.guild_only()
+    @commands.is_owner()
+    @commands.hybrid_command(name="x")
+    async def x(self: Any, ctx: Any) -> None:
+        pass
+
+    assert [check.name for check in x.checks] == ["is_owner", "guild_only"]
+
+
+async def test_compat_cog_checks_cooldown_and_owner() -> None:
+    ran: list[str] = []
+
+    class Admin(commands.Cog):
+        @commands.hybrid_command(name="secret")
+        @commands.is_owner()
+        async def secret(self, ctx: Any) -> None:
+            ran.append("secret")
+
+        @commands.hybrid_command(name="slow")
+        @commands.cooldown(1, 60, commands.BucketType.user)
+        async def slow(self, ctx: Any) -> None:
+            ran.append("slow")
+
+    bot = discord.Bot(owner_id=999)
+    bot.add_cog(Admin())
+
+    assert isinstance((await invoke(bot, "secret"))[0], sosad.CheckFailed)
+    assert await invoke(bot, "slow") == []
+    assert isinstance((await invoke(bot, "slow"))[0], sosad.RateLimited)
+    assert ran == ["slow"]
+
+
+async def test_compat_prefix_command_is_checked() -> None:
+    ran: list[bool] = []
+
+    class Admin(commands.Cog):
+        @commands.command(name="nuke")
+        @commands.is_owner()
+        async def nuke(self, ctx: Any) -> None:
+            ran.append(True)
+
+    bot = discord.Bot(owner_id=999)
+    bot.add_cog(Admin())
+    message = MagicMock()
+    message.content = "!nuke"
+    message.guild_id = GUILD
+    message.author = MagicMock(id=USER, is_bot=False, is_system=False)
+
+    await handle_prefix_message(message, bot._client)
+    assert not ran
+
+    message.author.id = hikari.Snowflake(999)
+    await handle_prefix_message(message, bot._client)
+    assert ran
+
+
+def test_run_with_plugin_and_task(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ran: list[bool] = []
+    (tmp_path / "plugins").mkdir()
+    (tmp_path / "plugins" / "p.py").write_text("def setup(client): pass\n")
+    monkeypatch.chdir(tmp_path)
+
+    @sosad.task(interval=60)
+    async def tick() -> None:
+        ran.append(True)
+
+    class FakeBot:
+        def __init__(self, **kwargs: Any) -> None:
+            self.listeners: list[tuple[type, Any]] = []
+            self.get_me = MagicMock()
+
+        def listen(self, event_type: type) -> Any:
+            return lambda func: self.listeners.append((event_type, func)) or func
+
+        def run(self) -> None:
+            async def main() -> None:
+                for event_type, func in self.listeners:
+                    if event_type is hikari.StartedEvent:
+                        await func(MagicMock())
+                await asyncio.sleep(0.05)
+
+            asyncio.run(main())
+
+    monkeypatch.setattr(hikari, "GatewayBot", FakeBot)
+    monkeypatch.setattr(sosad.Client, "_sync_all_commands", AsyncMock())
+    sosad.Client(token="x", intents=hikari.Intents.NONE).run()
+    assert ran

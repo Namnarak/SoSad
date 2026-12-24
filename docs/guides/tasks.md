@@ -31,7 +31,4 @@ bot.scheduler.stop_all()
 An exception is logged and the task continues at the next interval. To react to
 errors, set `cleanup.error_handler` to an async function with no arguments.
 
-!!! failure "Crash when combined with plugins"
-    If any plugin file is loaded **and** any autostart task exists, `run()` raises
-    `RuntimeError: There is no current event loop`. See
-    [Known limitations](limitations.md).
+Tasks start once the bot has connected (gateway) or the server has started (REST).

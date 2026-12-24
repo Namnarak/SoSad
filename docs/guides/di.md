@@ -3,11 +3,6 @@
 Slash command parameters whose annotation is not an [option type](commands.md#option-types)
 are resolved from `bot.container`.
 
-!!! warning
-    Injection fails in any module that uses `from __future__ import annotations`:
-    the command raises `AttributeError` when invoked. Remove that import from
-    command modules that use DI.
-
 ```python
 import hikari
 import sosad

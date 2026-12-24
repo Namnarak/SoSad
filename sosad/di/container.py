@@ -90,7 +90,8 @@ class Container:
             ) from exc
 
     async def _create(self, cls: type, scope: ScopeManager) -> Any:
-        sig = inspect.signature(cls.__init__)  # type: ignore[misc]
+        # eval_str resolves postponed (``from __future__``) annotations.
+        sig = inspect.signature(cls.__init__, eval_str=True)  # type: ignore[misc]
         kwargs: dict[str, Any] = {}
         for name, param in sig.parameters.items():
             if name == "self":
