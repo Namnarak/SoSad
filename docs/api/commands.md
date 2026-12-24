@@ -1,72 +1,26 @@
-# Commands API Reference
+# Commands API
 
-## Decorators
+```text
+slash_command(name, description, *, scopes=("global",),
+              default_member_permissions=None, is_dm_only=False,
+              is_guild_only=False, nsfw=False, option_descriptions=None)
 
-### `sosad.slash_command(name, description)`
+command_group(name, description, *, scopes=("global",),
+              default_member_permissions=None)
 
-Register a slash command.
+sub_command(group, name, description, *, parent_scopes=None,
+            option_descriptions=None)
 
-```python
-@sosad.slash_command("ping", "Check latency")
-async def ping(ctx: sosad.InteractionContext) -> None:
-    ...
+sosad.commands.prefix.prefix_command(name=None)
+
+check(*checks)
+cooldown(rate, period, bucket=BucketScope.USER, *, retry_after_message=None)
+listen(event_type)
+task(interval, *, delay=0.0, once=False, autostart=True, name=None)
+loop(interval, *, delay=0.0, name=None)
+inject()
 ```
 
-### `sosad.command_group(name, description)`
-
-Create a command group for subcommands.
-
-```python
-group = sosad.command_group("config", "Configuration")
-
-@group.sub_command("view", "View config")
-async def config_view(ctx: sosad.InteractionContext) -> None:
-    ...
-```
-
-### `sosad.components.button(custom_id)`
-
-Register a button handler.
-
-### `sosad.components.select(custom_id)`
-
-Register a select menu handler.
-
-### `sosad.components.modal(custom_id)`
-
-Register a modal handler.
-
-## Annotations
-
-| Annotation | Type | Description |
-|---|---|---|
-| `sosad.annotations.String` | `str` | String option |
-| `sosad.annotations.Integer` | `int` | Integer option |
-| `sosad.annotations.Float` | `float` | Float option |
-| `sosad.annotations.Boolean` | `bool` | Boolean option |
-| `sosad.annotations.User` | `hikari.User` | User option |
-| `sosad.annotations.Channel` | `hikari.GuildChannel` | Channel option |
-| `sosad.annotations.Role` | `hikari.Role` | Role option |
-| `sosad.annotations.Mentionable` | `hikari.User | hikari.Role` | Mentionable |
-
-## Parameter options
-
-```python
-@sosad.slash_command("search", "Search")
-async def search(
-    ctx: sosad.InteractionContext,
-    query: str = sosad.annotations.String(
-        description="Search query",
-        min_length=1,
-        max_length=100,
-        autocomplete=True,
-    ),
-    limit: int = sosad.annotations.Integer(
-        description="Results limit",
-        min_value=1,
-        max_value=100,
-        default=10,
-    ),
-) -> None:
-    ...
-```
+`slash_command`, `sub_command` and `command_group` replace the function with a
+metadata object. `parent_scopes` and a group's
+`default_member_permissions` are not currently used during sync.

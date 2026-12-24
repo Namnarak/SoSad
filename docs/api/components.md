@@ -1,70 +1,61 @@
-# Components API Reference
+# Components API
 
-## View
+## `sosad.View`
 
-```python
-from sosad import View
-
-view = View()
-view.add_button(custom_id, label, style)
-view.add_select(custom_id, placeholder, options)
-view.add_link_button(label, url)
+```text
+View()
+view.button(*, custom_id=None, label=None, style=hikari.ButtonStyle.SECONDARY,
+            emoji=None, disabled=False, url=None)           # -> ButtonBuilder
+view.select(*, custom_id=None, placeholder=None,
+            min_values=1, max_values=1)                     # -> SelectBuilder
 ```
 
-## PersistentView
+`ButtonBuilder`: `set_custom_id`, `set_label`, `set_style`, `set_emoji`,
+`set_disabled`, `set_url`, `set_row`, `on_click(handler)`.
 
-```python
-from sosad.components import PersistentView
+`SelectBuilder`: `set_custom_id`, `set_placeholder`, `set_min_values`,
+`set_max_values`, `add_option(label, value, *, description=None)`,
+`set_disabled`, `set_row`, `on_select(handler)`. Text selects only.
 
-@PersistentView.register("my_view", timeout=3600)
-class MyView(PersistentView):
-    def __init__(self) -> None:
-        super().__init__()
-        self.add_button("action", "Click", ButtonBuilder.PRIMARY)
+## Decorators (`sosad.components`)
 
-    async def on_button(self, ctx: ComponentContext, button_id: str) -> None:
-        ...
+```text
+button(custom_id, *, label=None, style=..., emoji=None, disabled=False, row=None)
+select(custom_id, *, select_type=..., placeholder=None, min_values=1,
+       max_values=1, options=None, disabled=False, row=None)
+modal(custom_id, *, title="Modal", components=None)
 ```
 
-## Paginator
+Only `custom_id` and the handler are used; the other arguments are stored as
+metadata and do not draw anything.
 
-```python
-from sosad.components import Paginator
+## `sosad.Modal`
 
-@Paginator.register("help_pages")
-class HelpPaginator(Paginator):
-    async def render_page(self, page: dict) -> ResponseBuilder:
-        ...
-
-paginator = HelpPaginator()
-paginator.bind(ctx)
-await paginator.send(ctx)
+```text
+Modal(*, title="Modal", custom_id=None, on_submit=None)
+modal.text_input(custom_id, *, label="", style=..., placeholder=None,
+                 default=None, required=True, min_length=None, max_length=None)
+modal.on_submit(handler)
 ```
 
-## Modals
+## `sosad.PersistentView`
 
-```python
-from sosad import Modal
+`PersistentView(timeout=180.0)`: `button`, `select`, `on_click(id)`,
+`on_select(id)`, `set_handler`, `is_expired()`, `await on_timeout()`, class methods
+`cleanup_expired()` and `get_view(view_id)`.
 
-modal = Modal("feedback", "Feedback")
-modal.add_text_input(
-    custom_id="message",
-    label="Your message",
-    style=hikari.TextInputStyle.PARAGRAPH,
-    min_length=1,
-    max_length=1000,
-)
-await ctx.respond_with_modal(modal)
+## `sosad.Paginator`
+
+```text
+Paginator(pages, *, timeout=180.0, renderer=None, show_first_last=True,
+          show_stop=False, auto_wire=True, page_range_size=None)
 ```
 
-## Storage
+`current_page`, `current_page_data`, `total`, `can_prev`, `can_next`,
+`next_page()`, `previous_page()`, `first_page()`, `last_page()`, `go_to_page(i)`
+(zero-based).
 
-```python
-from sosad.components.storage import (
-    ViewStorage,
-    InMemoryViewStorage,
-    FileViewStorage,
-    set_view_storage,
-    get_view_storage,
-)
-```
+## Storage (`sosad.components`)
+
+`ViewStorage`, `InMemoryViewStorage`, `FileViewStorage(directory="views_data")`,
+`set_view_storage`, `get_view_storage`.

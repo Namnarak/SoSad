@@ -1,124 +1,101 @@
 # Commands
 
-## Slash Commands
+## Slash commands
+
+```python
+import hikari
+import sosad
+
+
+@sosad.slash_command(
+    "repeat",
+    "Repeat a message",
+    option_descriptions={"text": "What to say", "times": "How many times"},
+)
+async def repeat(ctx: sosad.InteractionContext, text: str, times: int = 1) -> None:
+    await ctx.respond("\n".join([text] * times))
+```
+
+Name the context parameter `ctx`.
+
+| `slash_command` argument | Default | Meaning |
+|---|---|---|
+| `name`, `description` | required | Shown in Discord |
+| `scopes` | `("global",)` | `"global"` and/or `hikari.Snowflake` guild IDs |
+| `default_member_permissions` | `None` | A **single** `hikari.Permissions` flag. Combined flags make sync fail. |
+| `is_guild_only` | `False` | Only usable in servers |
+| `is_dm_only` | `False` | User-install command for DMs |
+| `option_descriptions` | `None` | Parameter name → description |
+| `nsfw` | `False` | Accepted but currently not sent to Discord |
+
+## Option types
+
+| Annotation | Discord option | Value your handler receives |
+|---|---|---|
+| `str` / `int` / `float` / `bool` | String / Integer / Number / Boolean | same type |
+| `hikari.User` | User | member if resolved, otherwise user |
+| `hikari.Member` | User | member if resolved, otherwise user |
+| `hikari.GuildChannel` | Channel | resolved channel |
+| `hikari.Role` | Role | resolved role |
+| `hikari.Attachment` | Attachment | attachment ID |
+
+A parameter is **required** when it has no default.
+
+!!! warning
+    Use the plain type. `str | None` or `Optional[str]` is not recognised and the
+    option is silently left out. For an optional option write `text: str = ""`.
+
+Choices, min/max values, lengths and autocomplete are not available in the native
+decorator. (Choices are available through the
+[compatibility layer](migration.md).)
+
+## Subcommands
+
+Declare the group with `command_group`, then each subcommand with `sub_command`:
 
 ```python
 import sosad
 
-@sosad.slash_command("ping", "Check bot latency")
-async def ping(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Pong!")
-```
 
-### With options
+@sosad.command_group("config", "Configuration")
+async def config_group() -> None:
+    pass  # never called
 
-```python
-@sosad.slash_command("greet", "Greet someone")
-async def greet(
-    ctx: sosad.InteractionContext,
-    name: str = sosad.annotations.String(description="Who to greet"),
-    age: int = sosad.annotations.Integer(description="Their age", min_value=0),
-) -> None:
-    await ctx.respond(f"Hello {name}, age {age}!")
-```
 
-### With autocomplete
-
-```python
-@sosad.slash_command("search", "Search items")
-async def search(
-    ctx: sosad.InteractionContext,
-    query: str = sosad.annotations.String(description="Search query", autocomplete=True),
-) -> None:
-    await ctx.respond(f"Searching for {query}...")
-
-@search.autocomplete("query")
-async def autocomplete_query(ctx: sosad.InteractionContext, current: str) -> list[str]:
-    return ["apple", "banana", "cherry"]
-```
-
-## Subcommands
-
-```python
-from sosad import command_group
-
-config = command_group("config", "Configuration commands")
-
-@config.sub_command("view", "View config")
+@sosad.sub_command("config", "view", "View the config")
 async def config_view(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Config: ...")
+    await ctx.respond("...")
 
-@config.sub_command("set", "Set config value")
-async def config_set(
-    ctx: sosad.InteractionContext,
-    key: str = sosad.annotations.String(description="Config key"),
-    value: str = sosad.annotations.String(description="Config value"),
-) -> None:
-    await ctx.respond(f"Set {key} = {value}")
+
+@sosad.sub_command("config", "set", "Set a value")
+async def config_set(ctx: sosad.InteractionContext, key: str, value: str) -> None:
+    await ctx.respond(f"{key} = {value}")
 ```
 
-## Prefix Commands
+Only one level is supported (no subcommand groups inside a group).
+
+## Prefix commands
+
+Prefix commands receive only a `PrefixContext`; parse arguments from `ctx.args`.
 
 ```python
-from sosad.commands.prefix import prefix_command
+import sosad
+from sosad.commands.prefix import PrefixContext, prefix_command
 
-@prefix_command(name="ping")
-async def ping(ctx: sosad.PrefixContext) -> None:
-    await ctx.send("Pong!")
+
+@prefix_command(name="echo")
+async def echo(ctx: PrefixContext) -> None:
+    await ctx.send(" ".join(ctx.args) or "(nothing)")
 ```
 
-Or via the Client:
+- Register names in lowercase: the typed command name is lowercased.
+- Arguments are split shell-style, so `"two words"` is one argument.
+- Only guild messages are handled; bot authors are ignored.
+- The Message Content intent is required (see [Installation](installation.md#privileged-intents)).
+- `send()` / `reply()` post in the same channel.
 
-```python
-bot = sosad.Client(token="...", intents=...)
-bot.prefix = "!"
+## Syncing
 
-@bot.prefix_command(name="echo")
-async def echo(ctx: sosad.PrefixContext, *, text: str) -> None:
-    await ctx.send(text)
-```
-
-## Command Groups
-
-```python
-from sosad import command_group
-
-group = command_group("math", "Math operations")
-
-@group.sub_command("add", "Add two numbers")
-async def add(
-    ctx: sosad.InteractionContext,
-    a: int = sosad.annotations.Integer(description="First number"),
-    b: int = sosad.annotations.Integer(description="Second number"),
-) -> None:
-    await ctx.respond(f"{a} + {b} = {a + b}")
-```
-
-## Context Methods
-
-The `InteractionContext` provides:
-
-```python
-await ctx.respond("Hello!")              # Initial response
-await ctx.respond().content("Hi!").send() # Builder pattern
-await ctx.edit("Updated!")                # Edit response
-await ctx.delete()                        # Delete response
-await ctx.defer()                         # Defer (thinking...)
-await ctx.followup("Extra!")              # Follow-up message
-```
-
-## discord.py Compat
-
-```python
-import sosad.compat as discord
-
-bot = discord.Bot(command_prefix="!", intents=..., token="...")
-
-@bot.command(name="ping")   # Slash command via compat
-async def ping(ctx):
-    await ctx.send("Pong!")
-
-@bot.prefix_command(name="echo")  # Prefix command
-async def echo(ctx, *, text: str):
-    await ctx.send(text)
-```
+On each start the client overwrites the application's global commands with those
+registered in code, so commands removed from code are removed from Discord. Pass
+`sync_commands=False` to disable this.

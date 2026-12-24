@@ -1,122 +1,131 @@
-# Components (View/Modal)
+# Components
 
-## Basic Button
+## Buttons and selects with a view
+
+```python
+import hikari
+import sosad
+
+
+@sosad.slash_command("menu", "Buttons and a select")
+async def menu(ctx: sosad.InteractionContext) -> None:
+    async def clicked(c: sosad.InteractionContext) -> None:
+        await c.respond("Clicked", ephemeral=True)
+
+    async def picked(c: sosad.InteractionContext) -> None:
+        await c.respond(f"Picked {c.interaction.values[0]}", ephemeral=True)
+
+    view = sosad.View()
+    view.button(custom_id="go", label="Go", style=hikari.ButtonStyle.SUCCESS).on_click(clicked)
+    view.button(label="Docs", style=hikari.ButtonStyle.LINK, url="https://docs.hikari-py.dev")
+    choice = view.select(custom_id="pick", placeholder="Pick one")
+    choice.add_option("Option A", "a").add_option("Option B", "b")
+    choice.on_select(picked)
+
+    await ctx.respond("Choose:").components(view)
+```
+
+!!! important "Handler context"
+    Button and select handlers receive an **`InteractionContext`**. Read the id and
+    values from `ctx.interaction.custom_id` and `ctx.interaction.values`.
+
+Up to 5 buttons per row; each select takes its own row. Handlers are registered
+when the message is sent and are keyed by `custom_id`, so two messages with the
+same `custom_id` share the latest handler.
+
+## Fixed handlers
+
+For messages that must keep working after a restart, register handlers at import
+time with a fixed `custom_id`:
 
 ```python
 import sosad
 
-@sosad.slash_command("hello", "Say hello with a button")
-async def hello(ctx: sosad.InteractionContext) -> None:
+
+@sosad.components.button("close_ticket")
+async def close_ticket(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Closed", ephemeral=True)
+
+
+@sosad.components.select("color")
+async def color(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond(ctx.interaction.values[0])
+
+
+@sosad.slash_command("ticket", "Open a ticket")
+async def ticket(ctx: sosad.InteractionContext) -> None:
     view = sosad.View()
-    view.add_button("click", "Click me!", sosad.ButtonBuilder.PRIMARY)
-    await ctx.respond("Hello!").set_components(view).send()
-
-@sosad.components.button("click")
-async def on_click(ctx: sosad.ComponentContext) -> None:
-    await ctx.respond("Button clicked!")
+    view.button(custom_id="close_ticket", label="Close")
+    await ctx.respond("Ticket open").components(view)
 ```
 
-## Select Menu
+## Modals
 
 ```python
-view = sosad.View()
-view.add_select(
-    "choose",
-    "Pick an option",
-    options=[
-        ("Option A", "a"),
-        ("Option B", "b"),
-    ],
-)
-await ctx.respond("Choose:").set_components(view).send()
+import hikari
+import sosad
 
-@sosad.components.select("choose")
-async def on_select(ctx: sosad.ComponentContext) -> None:
-    await ctx.respond(f"You picked: {ctx.values}")
-```
 
-## Modal
+async def submitted(ctx: sosad.ComponentContext) -> None:
+    values = {
+        item.custom_id: item.value
+        for row in ctx.interaction.components
+        for item in row.components
+    }
+    await ctx.respond().content(f"Thanks: {values['message']}").ephemeral()
 
-```python
-@sosad.slash_command("feedback", "Submit feedback")
+
+@sosad.slash_command("feedback", "Send feedback")
 async def feedback(ctx: sosad.InteractionContext) -> None:
-    modal = sosad.Modal("feedback_modal", "Feedback")
-    modal.add_text_input("message", "Your message", style=hikari.TextInputStyle.PARAGRAPH)
-    await ctx.respond_with_modal(modal)
-
-@sosad.components.modal("feedback_modal")
-async def on_feedback(ctx: sosad.ComponentContext) -> None:
-    message = ctx.values["message"]
-    await ctx.respond(f"Thanks! You said: {message}")
+    modal = sosad.Modal(title="Feedback", on_submit=submitted)
+    modal.text_input("message", label="Message", style=hikari.TextInputStyle.PARAGRAPH)
+    await ctx.respond().modal(modal)
 ```
 
-## Persistent Views
+`text_input` accepts `label`, `style`, `placeholder`, `default`, `required`,
+`min_length` and `max_length`. `@sosad.components.modal("fixed_id")` registers a
+handler for a modal created with `custom_id="fixed_id"`.
 
-Views that survive bot restarts. State is stored and restored automatically.
+## `PersistentView`
+
+A view with a timeout (default 180 s) whose component IDs are namespaced per
+instance.
 
 ```python
+import sosad
 from sosad.components import PersistentView
-from sosad.components.storage import FileViewStorage, set_view_storage
 
-# Enable file-based persistence (survives restarts)
-set_view_storage(FileViewStorage("views_data"))
 
-@PersistentView.register("ticket_view", timeout=3600)
-class TicketView(PersistentView):
-    def __init__(self, ticket_id: str) -> None:
-        super().__init__()
-        self.ticket_id = ticket_id
-        self.add_button("close", "Close Ticket", sosad.ButtonBuilder.DANGER)
-        self.add_button("claim", "Claim", sosad.ButtonBuilder.SECONDARY)
+@sosad.slash_command("confirm", "Ask for confirmation")
+async def confirm(ctx: sosad.InteractionContext) -> None:
+    view = PersistentView(timeout=60)
+    view.button(custom_id="yes", label="Yes")
 
-    # Auto-wired handler
-    async def on_button(self, ctx: sosad.ComponentContext, button_id: str) -> None:
-        if button_id == "close":
-            await ctx.respond("Ticket closed!")
-        elif button_id == "claim":
-            await ctx.respond("Ticket claimed!")
+    @view.on_click("yes")
+    async def yes(c: sosad.InteractionContext) -> None:
+        await c.respond("Confirmed")
 
-# Usage in command
-async def create_ticket(ctx: sosad.InteractionContext) -> None:
-    view = TicketView(ticket_id=str(uuid4()))
-    view.bind(ctx)  # Attach to context
-    await ctx.respond("Ticket created!").set_components(view).send()
+    await ctx.respond("Sure?").components(view)
 ```
+
+!!! warning "Not restored after restart"
+    `FileViewStorage` saves the layout to disk, but nothing loads it back or
+    reattaches handlers. After a restart these buttons do nothing. Also, the
+    timeout does not remove handlers that were already registered.
 
 ## Paginator
 
 ```python
-from sosad.components import Paginator
+import sosad
 
-@Paginator.register("help_pages")
-class HelpPaginator(Paginator):
-    def __init__(self) -> None:
-        super().__init__(pages=[
-            {"title": "Page 1", "description": "Commands list..."},
-            {"title": "Page 2", "description": "More commands..."},
-            {"title": "Page 3", "description": "Settings..."},
-        ])
 
-    async def render_page(self, page: dict) -> sosad.ResponseBuilder:
-        embed = hikari.Embed(title=page["title"], description=page["description"])
-        return sosad.ResponseBuilder().set_embed(embed)
-
-# Usage
-@sosad.slash_command("help", "Show help")
-async def help_cmd(ctx: sosad.InteractionContext) -> None:
-    paginator = HelpPaginator()
-    paginator.bind(ctx)
-    await paginator.send(ctx)
+@sosad.slash_command("pages", "Paginated text")
+async def pages(ctx: sosad.InteractionContext) -> None:
+    pager = sosad.Paginator(["Page one", "Page two", "Page three"], timeout=60)
+    await ctx.respond(pager.current_page).components(pager)
 ```
 
-## Storage backends
-
-```python
-# In-memory (default — lost on restart)
-from sosad.components.storage import InMemoryViewStorage, set_view_storage
-set_view_storage(InMemoryViewStorage())
-
-# File-based (survives restarts)
-from sosad.components.storage import FileViewStorage
-set_view_storage(FileViewStorage("views_data"))
-```
+Pages may be strings or `hikari.Embed` objects; `renderer=` converts other data.
+Options: `show_first_last=True`, `show_stop=False`. Navigation is wired
+automatically. **Each click currently sends a new message** instead of editing the
+original.

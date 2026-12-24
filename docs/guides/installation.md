@@ -2,36 +2,53 @@
 
 ## Requirements
 
-- Python 3.10+
-- A Discord Bot Token ([Discord Developer Portal](https://discord.com/developers/applications))
+- Python **3.12 or newer**
+- A bot token from the [Discord Developer Portal](https://discord.com/developers/applications)
 
-## Install with pip
+## Install
 
-```bash
-pip install sosad
-```
+=== "pip"
 
-## Install with uv
+    ```bash
+    pip install sosad
+    ```
 
-```bash
-uv add sosad
-```
+=== "uv"
 
-## Install from source
+    ```bash
+    uv add sosad
+    ```
 
-```bash
-git clone https://github.com/Namnarak/SoSad.git
-cd SoSad
-uv sync
-```
+=== "From source"
 
-## Verify installation
+    ```bash
+    git clone https://github.com/Namnarak/SoSad.git
+    cd SoSad
+    uv sync --extra dev
+    ```
+
+Installed dependencies: `hikari`, `pydantic`, `pydantic-settings`, `mkdocs` and
+`mkdocs-material`.
+
+## Verify
 
 ```bash
 python -c "import sosad; print(sosad.__version__)"
 ```
 
-## Next steps
+!!! warning "Do not install next to discord.py"
+    The `sosad` package also installs a top-level `discord` package (the
+    compatibility shim). Installing `discord.py` in the same environment makes the
+    two overwrite each other's files. Use one or the other.
 
-- [Quick Start](quickstart.md) — create your first bot
-- [Migration from discord.py](migration.md) — migrate an existing bot
+## Privileged intents
+
+`hikari.Intents.ALL_UNPRIVILEGED` does **not** include message content. Prefix
+commands and reading `message.content` need the *Message Content Intent* enabled
+in the Developer Portal and requested in code:
+
+```python
+import hikari
+
+intents = hikari.Intents.ALL_UNPRIVILEGED | hikari.Intents.MESSAGE_CONTENT
+```

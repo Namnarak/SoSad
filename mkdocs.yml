@@ -77,6 +77,7 @@ nav:
     - REST API Client: guides/rest.md
     - Error Handling: guides/errors.md
     - Architecture: guides/architecture.md
+    - Known Limitations: guides/limitations.md
   - API Reference:
     - Client: api/client.md
     - Commands: api/commands.md

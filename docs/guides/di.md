@@ -1,101 +1,70 @@
 # Dependency Injection
 
-SoSad has a built-in FastAPI-style DI container. No need for `global` variables or manual wiring.
+Slash command parameters whose annotation is not an [option type](commands.md#option-types)
+are resolved from `bot.container`.
 
-## Basic usage
+!!! warning
+    Injection fails in any module that uses `from __future__ import annotations`:
+    the command raises `AttributeError` when invoked. Remove that import from
+    command modules that use DI.
 
 ```python
-from sosad import inject
-from sosad.di import Container
+import hikari
+import sosad
+
+
+class Database:
+    async def count_users(self) -> int:
+        return 0
+
+
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
+bot.container.value(Database, Database())
+
+
+@sosad.slash_command("users", "Count users")
+async def users(ctx: sosad.InteractionContext, db: Database) -> None:
+    await ctx.respond(str(await db.count_users()))
+```
+
+`db: Database = sosad.inject()` behaves the same; `inject()` takes no arguments
+and only marks the default.
+
+## Registering
+
+| Call | Lifetime |
+|---|---|
+| `container.value(Type, instance)` | The given instance (`register` is an alias) |
+| `container.singleton(Class)` | Created once, on first use |
+| `container.factory(Class)` | New instance on every resolve |
+
+`singleton` and `factory` also work as class decorators. Both take a **class**, not
+a factory function. Constructor parameters with annotations are resolved
+recursively. An unregistered class is instantiated directly if possible.
+
+```python
+from sosad import Container
 
 container = Container()
 
-# Register a service
-class Database:
-    async def query(self, sql: str) -> list[dict]:
-        ...
 
-container.register(Database, instance=Database())
+@container.singleton
+class Settings:
+    pass
 
-# Inject into a command
-@sosad.slash_command("users", "List users")
-async def list_users(
-    ctx: sosad.InteractionContext,
-    db: Database = inject(Database),
-) -> None:
-    users = await db.query("SELECT * FROM users")
-    await ctx.respond(f"Found {len(users)} users")
+
+@container.factory
+class Session:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
 ```
 
-## Providers
+If a type cannot be resolved, the parameter is omitted (logged at debug level) and
+the call fails with `TypeError` unless it has a default.
 
-### Singleton
+## Per-request scope
 
-```python
-container.register(Database, singleton=True)  # One instance for lifetime
-```
-
-### Scoped
-
-```python
-container.register(RequestContext, scoped=True)  # New instance per request
-```
-
-### Factory
-
-```python
-def create_db():
-    return Database(url="sqlite:///bot.db")
-
-container.register_factory(Database, create_db)
-```
-
-## Auto-wiring
-
-SoSad can auto-resolve dependencies based on type annotations:
-
-```python
-@sosad.slash_command("stats", "Bot stats")
-async def stats(
-    ctx: sosad.InteractionContext,
-    db: Database,            # Auto-resolved from container
-    config: BotConfig,       # Auto-resolved from container
-) -> None:
-    ...
-```
-
-## Scope manager
-
-The `ScopeManager` is available in middleware and events:
-
-```python
-async def my_middleware(ctx, next_fn, scope: ScopeManager):
-    # Set scoped values
-    scope.set("request_id", str(uuid4()))
-    scope.set("db", db_session())
-
-    await next_fn(ctx, scope)
-```
-
-## Sharing across middlewares and commands
-
-```python
-# middleware_a.py
-async def set_timing(ctx, next_fn, scope):
-    scope.set("start_time", time.time())
-    await next_fn(ctx, scope)
-
-# middleware_b.py
-async def log_timing(ctx, next_fn, scope):
-    await next_fn(ctx, scope)
-    start = scope.get("start_time")
-    print(f"Took {time.time() - start:.2f}s")
-```
-
-## Container hierarchy
-
-```
-Global Container
-  └── Plugin Container (per-plugin overrides)
-        └── Request Scope (per-command instances)
-```
+Each interaction gets a `ScopeManager` with `set(type, instance)`,
+`resolve(type)`, `has(type)` and `cleanup()`. Scoped values are keyed by **type**
+and take priority over the container. Set them from
+[middleware](middleware.md#providing-values-to-handlers).

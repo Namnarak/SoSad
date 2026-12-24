@@ -1,62 +1,35 @@
 # Events
 
-## Listening to events
+Events are Hikari events. Use the module decorator (gateway only):
 
 ```python
 import hikari
+import sosad
 
-@sosad.listen(hikari.GuildMessageCreateEvent)
-async def on_message(event: hikari.GuildMessageCreateEvent) -> None:
-    print(f"Message from {event.author}: {event.content}")
 
-@sosad.listen(hikari.GuildMemberCreateEvent)
-async def on_member_join(event: hikari.GuildMemberCreateEvent) -> None:
+@sosad.listen(hikari.MemberCreateEvent)
+async def on_join(event: hikari.MemberCreateEvent) -> None:
     print(f"{event.user} joined {event.guild_id}")
 ```
 
-## Via the Client
+or the client method:
 
 ```python
-bot = sosad.Client(token="...", intents=hikari.Intents.ALL)
+import hikari
+import sosad
 
-@bot.listen()
-async def on_ready(event: hikari.StartedEvent) -> None:
-    print("Bot is ready!")
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
+
+
+@bot.listen(hikari.StartedEvent)
+async def ready(event: hikari.StartedEvent) -> None:
+    print("Ready")
 ```
 
-## Event priority
+Both require the event type. Register before `run()`. Member events need the
+privileged Server Members intent.
 
-Events are dispatched in registration order. Use middleware for ordering.
+Exceptions in `sosad.listen` handlers are logged by SoSad. There is no custom
+event type or priority system.
 
-## Typed events
-
-```python
-from sosad.events import TypedEvent
-
-class UserMessageEvent(TypedEvent):
-    user_id: int
-    content: str
-    channel_id: int
-
-# Emit
-await UserMessageEvent(user_id=123, content="Hello!", channel_id=456).emit()
-
-# Listen
-@sosad.listen(UserMessageEvent)
-async def on_user_message(event: UserMessageEvent) -> None:
-    print(f"{event.user_id}: {event.content}")
-```
-
-## Discord.py compat
-
-```python
-bot = discord.Bot(command_prefix="!", intents=..., token="...")
-
-@bot.event
-async def on_ready():
-    print("Ready!")
-
-@bot.listen()
-async def on_message(event: hikari.MessageCreateEvent):
-    print(f"Message: {event.content}")
-```
+For `@bot.event` see [Migration](migration.md#events).

@@ -1,75 +1,32 @@
 # Architecture
 
-## Overview
+## Slash command lifecycle
 
-```
-┌──────────────────────────────────────────────────────────┐
-│                     Application Layer                      │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  │
-│  │ Commands  │  │ Plugins   │  │ Events    │  │ Tasks     │  │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘  │
-├───────┴─────────────┴──────────────┴──────────────┴──────┤
-│                       SoSad Core                           │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  │
-│  │  Router   │  │Middleware│  │    DI     │  │   Error   │  │
-│  │          │  │ Pipeline │  │ Container │  │ Pipeline  │  │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘  │
-│       └─────────────┴──────────────┴──────────────┘       │
-│  ┌──────────────────────────────────────────────────────┐  │
-│  │               Hikari (Transport Layer)                 │  │
-│  │  ┌──────────────┐  ┌──────────────────────────────┐  │  │
-│  │  │ GatewayBot    │  │  RESTClient                   │  │  │
-│  │  └──────────────┘  └──────────────────────────────┘  │  │
-│  └──────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────┘
-```
+1. Hikari receives the interaction (gateway event or HTTP request).
+2. `CommandRouter` finds the command in the registry. Unknown names are logged.
+3. A new `InteractionContext` and `ScopeManager` are created.
+4. Middleware runs: logging first, then yours in registration order.
+5. Checks run, then the cooldown.
+6. Options and dependencies are bound, and the handler runs.
+7. Exceptions from steps 5–6 go to the error pipeline; middleware then unwinds.
 
-## Core components
+Buttons, selects and modals are looked up by `custom_id` and called directly, with
+no middleware, checks, DI or error pipeline.
 
-### Client
-The main entry point. Available as `Client` (Gateway) and `RESTClient` (REST).
+## Modules
 
-### Router
-Dispatches incoming interactions (slash commands, components, modals) to registered handlers.
+| Module | Contents |
+|---|---|
+| `sosad.core` | `Client`, `RESTClient` (the bot), `Settings`, `App` |
+| `sosad.commands` | Decorators, registry, router, executor, prefix, sync |
+| `sosad.context` | `InteractionContext`, `ResponseBuilder` |
+| `sosad.components` | Views, modals, paginator, storage |
+| `sosad.checks`, `sosad.permissions`, `sosad.cooldowns` | Preconditions |
+| `sosad.middleware`, `sosad.di`, `sosad.errors` | Pipeline |
+| `sosad.events`, `sosad.tasks`, `sosad.plugins` | Runtime services |
+| `sosad.api` | Low-level REST client |
+| `sosad.compat` | `discord.py` compatibility |
+| `sosad.cli` | `sosad new` / `sosad init` |
 
-### Middleware Pipeline
-ASGI-inspired middleware chain. Each request passes through all middleware before reaching the handler.
-
-### DI Container
-FastAPI-style dependency injection. Singleton, scoped, and factory providers.
-
-### Error Pipeline
-Global error handling pipeline. Catch and handle errors in one place.
-
-### Event Dispatcher
-Typed event system. Subscribe to Hikari events or custom typed events.
-
-### Task Scheduler
-Background task runner. Decorator-based with interval support.
-
-### Plugin System
-Auto-discovery of plugins from directories and packages.
-
-## Request lifecycle
-
-```
-1. Discord sends interaction
-2. Hikari receives and emits event
-3. Event dispatcher forwards to router
-4. Router resolves command/component
-5. Middleware pipeline executes (pre)
-6. DI container resolves dependencies
-7. Checks run
-8. Cooldown check
-9. Handler executes
-10. Middleware pipeline executes (post)
-11. Response sent to Discord
-```
-
-## Design principles
-
-- **Composition over inheritance** — hikari wrapped, not subclassed
-- **Type safety first** — pyright strict mode enforced
-- **Minimal magic** — explicit over implicit
-- **Pluggable** — middleware, storage, transport all swappable
-- **Framework agnostic** — works with FastAPI, Quart, serverless
+Commands, prefix commands, listeners, components and tasks are stored in
+**process-wide registries**. Running two clients in one process shares them.
