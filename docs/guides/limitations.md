@@ -6,6 +6,13 @@ What does not work yet, and what to do instead.
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 
+## Fixed in 0.4.7
+
+- `AllowedMentions.none()` raised `TypeError`
+- `moderation` and `auto_moderation*` intents had no effect
+- `tasks.loop(time=...)` ignored the time and looped without sleeping
+- Handlers for unwired `on_*` events were silent; they now log a warning
+
 ## Fixed in 0.4.6
 
 Upgrade with `pip install -U sosad`.

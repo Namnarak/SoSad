@@ -6,7 +6,7 @@ hide:
 
 # SoSad documentation
 
-A Discord bot framework for Python, built on [Hikari](https://github.com/hikari-py/hikari). These pages describe version **0.4.6**.
+A Discord bot framework for Python, built on [Hikari](https://github.com/hikari-py/hikari). These pages describe version **0.4.7**.
 { .lead }
 
 ```bash
