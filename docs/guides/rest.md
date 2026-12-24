@@ -1,5 +1,8 @@
 # REST Mode and REST Client
 
+Receive interactions over HTTP, or call the Discord API directly.
+{ .lead }
+
 Two different classes, with similar names:
 
 | Class | Purpose |

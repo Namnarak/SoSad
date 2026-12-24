@@ -1,5 +1,8 @@
 # Middleware
 
+Run code before and after every slash command.
+{ .lead }
+
 Middleware wraps **slash command** execution. Components, modals, prefix commands
 and events do not pass through it.
 

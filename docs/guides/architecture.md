@@ -1,5 +1,8 @@
 # Architecture
 
+How a slash command travels from Discord to your function.
+{ .lead }
+
 ## Slash command lifecycle
 
 1. Hikari receives the interaction (gateway event or HTTP request).

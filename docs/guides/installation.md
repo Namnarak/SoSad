@@ -1,5 +1,8 @@
 # Installation
 
+Install the package and check that it imports.
+{ .lead }
+
 ## Requirements
 
 - Python **3.12 or newer**

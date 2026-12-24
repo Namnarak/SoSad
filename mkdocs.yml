@@ -4,43 +4,52 @@ site_url: https://sosad.cytechteam.dev/
 repo_url: https://github.com/Namnarak/SoSad
 repo_name: Namnarak/SoSad
 
+edit_uri: edit/main/docs/
+
 theme:
   name: material
   palette:
-    - scheme: default
-      primary: deep purple
-      accent: pink
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
       toggle:
-        icon: material/brightness-7
+        icon: material/weather-night
         name: Switch to dark mode
-    - scheme: slate
-      primary: deep purple
-      accent: pink
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
       toggle:
-        icon: material/brightness-4
+        icon: material/weather-sunny
         name: Switch to light mode
   font:
     text: Inter
-    code: JetBrains Mono
+    code: DM Mono
   features:
-    - navigation.tabs
     - navigation.sections
+    - navigation.path
+    - navigation.footer
     - navigation.top
     - search.highlight
-    - search.share
+    - search.suggest
     - content.code.copy
-    - content.code.annotate
+    - content.action.edit
     - toc.follow
   icon:
     repo: fontawesome/brands/github
   custom_dir: docs/overrides
 
+extra_css:
+  - stylesheets/extra.css
+
 extra:
+  generator: false
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Namnarak/SoSad
-    - icon: fontawesome/brands/discord
-      link: https://discord.gg/sosad
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/sosad/
 
 markdown_extensions:
   - pymdownx.highlight:
@@ -53,6 +62,8 @@ markdown_extensions:
   - attr_list
   - md_in_html
   - def_list
+  - toc:
+      permalink: true
 
 nav:
   - Home: index.md
@@ -80,5 +91,8 @@ nav:
     - Known Limitations: guides/limitations.md
   - API Reference:
     - Client: api/client.md
+    - Contexts and responses: api/context.md
     - Commands: api/commands.md
+    - Checks and cooldowns: api/checks.md
     - Components: api/components.md
+    - Tasks, DI and errors: api/runtime.md

@@ -1,5 +1,8 @@
 # Known Limitations
 
+What does not work yet, and what to do instead.
+{ .lead }
+
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 

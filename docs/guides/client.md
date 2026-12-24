@@ -1,5 +1,8 @@
 # Client
 
+`sosad.Client` connects over the gateway and owns commands, plugins and tasks.
+{ .lead }
+
 ## `sosad.Client`
 
 ```python

@@ -1,5 +1,8 @@
 # Dependency Injection
 
+Ask for a service by type and SoSad passes it to your command.
+{ .lead }
+
 Slash command parameters whose annotation is not an [option type](commands.md#option-types)
 are resolved from `bot.container`.
 

@@ -1,5 +1,8 @@
 # Migration from discord.py
 
+Move a discord.py bot over, and know which parts are not supported.
+{ .lead }
+
 SoSad offers a **partial** `discord.py` compatibility layer. It is not a drop-in
 replacement.
 

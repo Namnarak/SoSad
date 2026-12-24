@@ -1,5 +1,8 @@
 # Plugins
 
+Split a bot into files that load automatically.
+{ .lead }
+
 A plugin is a Python file. Decorators register commands when it is imported; an
 optional `setup(client)` function receives the client.
 
