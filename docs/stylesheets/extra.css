@@ -33,6 +33,5 @@
 .md-typeset .md-button { min-height: 44px; }
 .md-typeset .grid.cards > ul > li:hover { border-color: var(--md-accent-fg-color); }
 
-/* No project logo yet: hide the theme placeholder in the header */
-.md-header__button.md-logo { display: none; }
-@media screen and (max-width: 76.234375em) { .md-nav__button.md-logo { display: none; } }
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg { height: 1.6rem; }
