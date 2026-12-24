@@ -3,6 +3,7 @@ name = "sosad"
 version = "0.4.6"
 description = "A modern, modular, type-safe Discord framework built on Hikari"
 license = { text = "MIT" }
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "hikari>=2.0.0.dev126",
@@ -19,6 +20,11 @@ dev = [
     "ruff>=0.8",
     "pyright>=1.1",
 ]
+
+[project.urls]
+Documentation = "https://sosad.cytechteam.dev/"
+Source = "https://github.com/Namnarak/SoSad"
+Issues = "https://github.com/Namnarak/SoSad/issues"
 
 [build-system]
 requires = ["hatchling<1.27"]
