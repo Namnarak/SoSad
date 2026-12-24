@@ -64,7 +64,7 @@ version = "0.1.0"
 description = "A SoSad Discord bot"
 requires-python = ">=3.12"
 dependencies = [
-    "sosad>=0.1.0",
+    "sosad>=0.4.6",
     "python-dotenv>=1.0",
 ]
 

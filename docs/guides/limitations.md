@@ -3,9 +3,9 @@
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 
-## Fixed after 0.4.5
+## Fixed in 0.4.6
 
-The published 0.4.5 release still has these. They are fixed in the source.
+Upgrade with `pip install -U sosad`.
 
 | Issue in 0.4.5 | Workaround on 0.4.5 |
 |---|---|

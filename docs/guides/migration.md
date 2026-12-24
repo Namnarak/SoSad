@@ -3,10 +3,9 @@
 SoSad offers a **partial** `discord.py` compatibility layer. It is not a drop-in
 replacement.
 
-!!! danger "Not yet released"
-    In the published 0.4.5 release, compat slash commands fail when invoked and
-    permission decorators are ignored (including on `!` commands). Both are fixed
-    in the source; install from Git until a new release is out.
+!!! danger "Requires 0.4.6 or newer"
+    In 0.4.5, compat slash commands fail when invoked and permission decorators
+    are ignored (including on `!` commands).
 
 ## Checks and cooldowns
 
