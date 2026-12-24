@@ -1,28 +1,29 @@
-# Known Limitations (0.4.5)
+# Known Limitations
 
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 
-## Broken
+## Fixed after 0.4.5
+
+The published 0.4.5 release still has these. They are fixed in the source.
+
+| Issue in 0.4.5 | Workaround on 0.4.5 |
+|---|---|
+| All compat slash commands raise `AttributeError` when invoked | Use `sosad.slash_command` |
+| Compat permission and owner decorators are not enforced, including on `!` commands | Check inside the handler |
+| Plugins + `@sosad.task` crashes on startup (also hits `sosad new`) | Use only one of the two |
+| DI fails with `from __future__ import annotations` | Remove the import |
+
+## Permissions
 
 | Issue | Workaround |
 |---|---|
-| ✔ All compat-layer slash commands raise `AttributeError` when invoked | Use `sosad.slash_command` |
-| ✔ DI fails in modules using `from __future__ import annotations` | Remove the import |
+| Native `has_permissions` checks only its first argument | Use `requires_permissions` |
 
-## Security
-
-| Issue | Workaround |
-|---|---|
-| ✔ Compat permission and owner decorators are not enforced | Use native checks or check inside the handler |
-| `has_permissions` checks only its first argument | Use `requires_permissions` |
-
-## Startup
+## Scaffold
 
 | Issue | Workaround |
 |---|---|
-| ✔ Plugins + `@sosad.task` → `RuntimeError: There is no current event loop` | Use only one of the two, or start your own `asyncio` task from a `StartedEvent` listener |
-| ✔ `sosad new` default template hits the crash above | Remove its `@sosad.task` |
 | The `components` template paginator uses attributes that do not exist | Use the [Paginator example](components.md#paginator) |
 
 ## Commands and checks

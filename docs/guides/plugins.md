@@ -35,7 +35,3 @@ listeners or tasks the file registered.
 
 Class-based plugins with decorated methods are not supported in the native API. For
 cog-style classes use the [compatibility layer](migration.md#cogs-and-extensions).
-
-!!! failure
-    Loading plugins together with `@sosad.task` currently crashes on startup. See
-    [Known limitations](limitations.md).

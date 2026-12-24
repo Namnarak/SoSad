@@ -14,6 +14,7 @@ import hikari
 import sosad
 from sosad.commands.prefix import PrefixContext, get_prefix_registry
 from sosad.compat._awaitable import DeferredAwaitable, ImmediateAwaitable
+from sosad.compat._checks import run_checks
 from sosad.compat.app_commands import CommandTree
 from sosad.compat.context import Context
 from sosad.core.base_client import BaseClient
@@ -94,6 +95,7 @@ class Bot:
             )
 
         self._prefix_commands: dict[str, Callable[..., Any]] = {}
+        self._checks: list[Any] = []
         self._cogs: dict[str, Any] = {}
         self._extensions: dict[str, Any] = {}
         self._tree = tree_cls(self)
@@ -187,8 +189,8 @@ class Bot:
         self._client.load_plugins(*paths)
 
     def add_check(self, check: Any) -> None:
-        if hasattr(self._client, "add_check"):
-            self._client.add_check(check)
+        """Add a predicate that every compat command must pass."""
+        self._checks.append(check)
 
     # ── discord.py-compatible decorators ──
 
@@ -323,7 +325,9 @@ class Bot:
             registry = get_prefix_registry()
 
             async def wrapper(ctx: PrefixContext) -> None:
-                result = func(Context.from_prefix(ctx, bot=self))
+                context = Context.from_prefix(ctx, bot=self)
+                await run_checks(self, context, callbacks=(func,))
+                result = func(context)
                 if inspect.isawaitable(result):
                     await result
 
@@ -417,7 +421,15 @@ class Bot:
             async def handler(ctx: Any) -> Any:
                 from sosad.compat.interaction import wrap_interaction
 
-                result = command.callback(wrap_interaction(ctx.interaction))
+                interaction = wrap_interaction(ctx.interaction)
+                await run_checks(
+                    self,
+                    Context.from_sad(ctx, bot=self),
+                    commands=(command,),
+                    callbacks=(command.callback,),
+                    interaction=interaction,
+                )
+                result = command.callback(interaction)
                 if inspect.isawaitable(result):
                     return await result
                 return result
@@ -498,6 +510,14 @@ class Bot:
                 )
 
         async def handler(ctx: Any, **values: Any) -> Any:
+            await run_checks(
+                self,
+                Context.from_sad(ctx, bot=self),
+                commands=(command,),
+                callbacks=(callback,),
+                cog=None if owner is self else owner,
+                interaction=_wrap(ctx),
+            )
             if interaction_style:
                 from sosad.compat.interaction import wrap_interaction
 
@@ -549,6 +569,14 @@ class Bot:
 
         async def handler(ctx: Any, **values: Any) -> Any:
             compat_ctx = Context.from_sad(ctx, bot=self)
+            await run_checks(
+                self,
+                compat_ctx,
+                commands=(command, group),
+                callbacks=(callback, group.callback),
+                cog=cog,
+                interaction=_wrap(ctx),
+            )
             result = callback(cog, compat_ctx, **values)
             if inspect.isawaitable(result):
                 return await result
@@ -569,6 +597,13 @@ class Bot:
 
         async def handler(ctx: PrefixContext) -> None:
             compat_ctx = Context.from_prefix(ctx, bot=self)
+            await run_checks(
+                self,
+                compat_ctx,
+                commands=(command,),
+                callbacks=(command.callback,),
+                cog=cog,
+            )
             result = command.callback(cog, compat_ctx)
             if inspect.isawaitable(result):
                 await result
@@ -627,6 +662,12 @@ class Bot:
         del guild
         if self.bot is not None and hasattr(self._client, "_sync_all_commands"):
             await self._client._sync_all_commands()
+
+
+def _wrap(ctx: Any) -> Any:
+    from sosad.compat.interaction import wrap_interaction
+
+    return wrap_interaction(ctx.interaction)
 
 
 __all__ = ["Bot", "BotMode"]
