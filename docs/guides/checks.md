@@ -2,70 +2,85 @@
 
 ## Checks
 
-### Built-in checks
+Checks are **factories**: call them, and pass the result to `@sosad.check`.
 
 ```python
-from sosad import guild_only, dm_only, is_owner, has_permissions
+import hikari
+import sosad
 
-@sosad.slash_command("admin", "Admin only")
-@guild_only
-@is_owner
-async def admin_only(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Welcome, owner!")
+OWNER_ID = hikari.Snowflake(123456789012345678)
 
-@sosad.slash_command("kick", "Kick a user")
-@has_permissions(kick_members=True)
+
+@sosad.slash_command("admin", "Owner only")
+@sosad.check(sosad.guild_only(), sosad.is_owner(OWNER_ID))
+async def admin(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Welcome")
+
+
+@sosad.slash_command("kick", "Kick members")
+@sosad.check(sosad.requires_permissions(hikari.Permissions.KICK_MEMBERS))
 async def kick(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("You can kick!")
+    await ctx.respond("Allowed")
 ```
+
+| Check | Passes when |
+|---|---|
+| `is_owner(*user_ids)` | Author is in the list. **With no IDs it always fails.** |
+| `guild_only()` / `in_guild()` | Used in a server |
+| `dm_only()` | Used in a DM |
+| `has_role(*role_ids)` | Member has any of the roles |
+| `requires_permissions(*perms)` | Member has **all** the permissions |
+| `has_permissions(perm)` | Member has the permission. **Only the first argument is checked.** |
+| `bot_has_permissions(perm)` | Currently raises an error; do not use |
+
+Administrators are not treated specially beyond the permissions Discord reports.
 
 ### Custom checks
 
 ```python
-from sosad import check, CheckResult
+import sosad
 
-def is_premium() -> CheckResult:
-    async def check_fn(ctx: sosad.InteractionContext) -> bool:
-        return ctx.author.id in PREMIUM_USERS
-    return check("premium", check_fn)
+PREMIUM = {123456789012345678}
 
-@sosad.slash_command("premium", "Premium feature")
-@is_premium()
-async def premium_cmd(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Premium content!")
+
+async def premium(ctx: sosad.InteractionContext) -> sosad.CheckResult:
+    if ctx.author.id in PREMIUM:
+        return sosad.CheckResult.ok()
+    return sosad.CheckResult.fail("Premium only")
+
+
+@sosad.slash_command("vip", "Premium feature")
+@sosad.check(premium)
+async def vip(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Hello")
 ```
+
+A failed check raises `sosad.CheckFailed`.
 
 ## Cooldowns
 
-### Rate limit by user
-
 ```python
-from sosad import cooldown, BucketScope
+import sosad
 
-@sosad.slash_command("spam", "Can't spam")
-@cooldown(1, 5, BucketScope.USER)  # 1 use per 5 seconds per user
-async def spam(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Not so fast!")
+
+@sosad.slash_command("work", "Earn coins")
+@sosad.cooldown(1, 60, sosad.BucketScope.USER, retry_after_message="Try again later")
+async def work(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("+10")
 ```
 
-### Bucket scopes
+`cooldown(rate, period_seconds, bucket, retry_after_message=None)` allows `rate`
+uses per sliding window.
 
-```python
-@cooldown(5, 60, BucketScope.USER)       # Per user
-@cooldown(10, 60, BucketScope.CHANNEL)    # Per channel
-@cooldown(20, 60, BucketScope.GUILD)      # Per guild
-@cooldown(100, 60, BucketScope.GLOBAL)    # Global
-```
+| Bucket | Shared by |
+|---|---|
+| `USER` | The user, everywhere |
+| `MEMBER` | The user in one server |
+| `CHANNEL` | Everyone in a channel |
+| `GUILD` | Everyone in a server (per user in DMs) |
+| `ROLE` | Not implemented; behaves as `USER` |
 
-### Custom cooldown message
-
-```python
-from sosad import CooldownConfig
-
-@sosad.slash_command("slow", "Slow command")
-@cooldown(1, 10, BucketScope.USER, config=CooldownConfig(
-    error_message="Please wait {remaining:.0f}s",
-))
-async def slow(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Done!")
-```
+Exceeding it raises `sosad.RateLimited` with `retry_after` (seconds). The message
+is used as written (no placeholders). State is in memory and resets on restart.
+Cooldowns are keyed by command name, so same-named subcommands in different groups
+share a bucket.

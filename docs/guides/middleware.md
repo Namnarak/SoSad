@@ -1,104 +1,66 @@
 # Middleware
 
-SoSad's middleware system is inspired by ASGI — each command passes through a pipeline of middleware before reaching your handler.
-
-## Why middleware?
-
-- **Logging** — automatically log every command
-- **Metrics** — track timing, error rates, usage
-- **Permissions** — gate commands by role/permission
-- **Cooldowns** — per-user or per-channel rate limits
-- **Tracing** — OpenTelemetry integration
-
-## Built-in middleware
-
-### Logging
+Middleware wraps **slash command** execution. Components, modals, prefix commands
+and events do not pass through it.
 
 ```python
+import time
+
+import hikari
 import sosad
 
-bot = sosad.Client(token="...", intents=...)
-bot.use(sosad.middleware.logging_middleware)
-```
 
-### Metrics
-
-```python
-bot.use(sosad.middleware.request_metrics)
-
-# Later:
-from sosad.middleware import get_metrics
-metrics = get_metrics()
-print(metrics["total_requests"])    # 42
-print(metrics["command_timings"])   # {"ping": [0.023, 0.019]}
-```
-
-## Custom middleware
-
-```python
-from sosad.context import InteractionContext
-from sosad.di.scopes import ScopeManager
-from sosad.middleware.types import HandlerFunc
-
-async def my_middleware(
-    ctx: InteractionContext,
-    next_fn: HandlerFunc,
-    scope: ScopeManager,
-) -> None:
-    print(f"Before: {ctx.interaction.command_name}")
+async def timing(ctx, next_fn, scope) -> None:
+    start = time.monotonic()
     await next_fn(ctx, scope)
-    print(f"After: {ctx.interaction.command_name}")
+    print(ctx.interaction.command_name, time.monotonic() - start)
 
-bot.use(my_middleware)
+
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
+bot.use(timing)
 ```
 
-### With DI access
+Call `next_fn(ctx, scope)` to continue; return without calling it to stop the
+command (respond first, or Discord shows "interaction failed"). Middleware runs in
+registration order on the way in and reverse order on the way out. Add it before
+`run()`.
+
+!!! warning "Middleware does not see handler errors"
+    Exceptions from checks, cooldowns and handlers are caught by the
+    [error pipeline](errors.md) *inside* the middleware chain. A `try/except`
+    around `next_fn` will not catch them.
+
+## Built-in
+
+- **Logging** is added automatically to every client. Do not add it again.
+- **Metrics** is opt-in:
 
 ```python
-async def db_middleware(
-    ctx: InteractionContext,
-    next_fn: HandlerFunc,
-    scope: ScopeManager,
-) -> None:
-    # Provide a DB session via DI
-    async with get_session() as session:
-        scope.set("db", session)
-        await next_fn(ctx, scope)
+import hikari
+import sosad
+from sosad.middleware import get_metrics, request_metrics, reset_metrics
+
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
+bot.use(request_metrics)
+
+data = get_metrics()
+# {"total_requests": int, "total_errors": int,
+#  "command_timings": {name: [seconds, ...]}}   # last 100 per command
 ```
 
-## Middleware stack order
+Because of the behaviour above, `total_errors` does not count handler errors.
 
-Middleware runs in registration order:
-
-```
-Request → middleware_1 → middleware_2 → ... → handler → ... → middleware_2 → middleware_1 → Response
-```
-
-## Error handling in middleware
+## Providing values to handlers
 
 ```python
-async def error_handling_middleware(
-    ctx: InteractionContext,
-    next_fn: HandlerFunc,
-    scope: ScopeManager,
-) -> None:
-    try:
-        await next_fn(ctx, scope)
-    except Exception as e:
-        await ctx.respond(f"Error: {e}")
-        # Don't re-raise — error is handled
+class RequestId(str):
+    pass
+
+
+async def request_id(ctx, next_fn, scope) -> None:
+    scope.set(RequestId, RequestId(ctx.interaction.id))
+    await next_fn(ctx, scope)
 ```
 
-## Skip middleware for specific commands
-
-```python
-from sosad.middleware.types import MiddlewareFunc
-
-def skip_logging(command_name: str) -> MiddlewareFunc:
-    """Returns middleware that skips logging for specific commands."""
-    async def middleware(ctx, next_fn, scope):
-        if ctx.interaction.command_name != command_name:
-            print(f"Executing: {command_name}")
-        await next_fn(ctx, scope)
-    return middleware
-```
+A handler parameter annotated `rid: RequestId` then receives that value. See
+[Dependency injection](di.md).

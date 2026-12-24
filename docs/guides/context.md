@@ -1,82 +1,81 @@
 # Context
 
-## InteractionContext
+## `InteractionContext`
 
-The context object passed to every command handler.
+Passed to slash commands **and to button and select handlers**.
+
+| Member | Description |
+|---|---|
+| `interaction` | The raw Hikari interaction |
+| `client`, `app` | SoSad client and shared state |
+| `author`, `guild_id`, `channel_id` | From the interaction |
+| `voice_state` | Cached voice state (gateway only) |
+| `options` | `{name: CommandInteractionOption}` |
+| `get_option(name, default)` | Raw option value |
+| `get_str(name)`, `get_int(name)`, `get_user(name)` | Typed helpers |
+| `respond(content=None, *, ephemeral=False, embed=None)` | Returns a `ResponseBuilder` |
+| `await defer(ephemeral=False)` | "Bot is thinking…" |
+| `await edit_response(**kwargs)` | Edit the initial response |
+
+### Responding
 
 ```python
-@sosad.slash_command("info", "User info")
-async def info(ctx: sosad.InteractionContext) -> None:
-    # Basic properties
-    ctx.author       # hikari.User
-    ctx.channel_id   # int
-    ctx.guild_id     # int | None
-    ctx.interaction  # hikari.CommandInteraction
+import hikari
+import sosad
 
-    # Respond
-    await ctx.respond("Hello!")                 # Simple
-    await ctx.respond().content("Hi!").send()   # Builder
-    await ctx.respond(embed=embed)              # With embed
 
-    # Edit / delete
-    await ctx.edit("Updated!")
-    await ctx.delete()
+@sosad.slash_command("demo", "Responses")
+async def demo(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Hello", ephemeral=True)
+```
 
-    # Defer (for long operations)
+An interaction accepts one initial response, within 3 seconds. For slow work,
+defer and then **edit**:
+
+```python
+import sosad
+
+
+@sosad.slash_command("slow", "Slow work")
+async def slow(ctx: sosad.InteractionContext) -> None:
     await ctx.defer()
-    # ... do work ...
-    await ctx.edit("Done!")
-
-    # Follow-up
-    await ctx.followup("Extra message!")
+    await ctx.edit_response(content="Done")
 ```
 
-## ResponseBuilder
-
-The builder pattern for complex responses:
+Follow-up messages and deleting use Hikari directly:
 
 ```python
-await ctx.respond() \
-    .content("Hello!") \
-    .embed(embed) \
-    .set_components(view) \
-    .ephemeral() \
-    .send()
+await ctx.interaction.execute("Another message")   # follow-up
+await ctx.interaction.delete_initial_response()
 ```
 
-## PrefixContext
+## `ResponseBuilder`
 
-For prefix commands:
+Immutable: every method returns a new builder. It is sent when awaited (or with
+`.send()`).
 
 ```python
-@prefix_command(name="ping")
-async def ping(ctx: sosad.PrefixContext) -> None:
-    await ctx.send("Pong!")
-    await ctx.reply("Replied to your message!")
+import hikari
+import sosad
+
+
+@sosad.slash_command("card", "Embed example")
+async def card(ctx: sosad.InteractionContext) -> None:
+    embed = hikari.Embed(title="Title", description="Body")
+    await ctx.respond().content("Look:").embed(embed).ephemeral()
 ```
 
-## ComponentContext
+Methods: `content`, `embed`, `embeds`, `file`, `files`, `components`, `modal`,
+`ephemeral`, `flag`, `send`, `defer`.
 
-For component interactions (buttons, selects, modals):
+## `ComponentContext`
 
-```python
-@sosad.components.button("my_button")
-async def on_button(ctx: sosad.ComponentContext) -> None:
-    ctx.custom_id    # "my_button"
-    ctx.values       # List of selected values (for selects)
-    ctx.message      # The original message
-    await ctx.respond("Clicked!")
-```
+Passed to **modal** handlers. It has `interaction`, `client`, `app`, `author`,
+`guild_id`, `channel_id`, `custom_id`, `values` (empty for modals),
+`component_type` and `respond()` (no arguments; returns a builder).
 
-## discord.py compat
+## `PrefixContext`
 
-```python
-bot = discord.Bot(command_prefix="!", intents=..., token="...")
-
-@bot.command(name="info")
-async def info(ctx):
-    await ctx.send("Hello!")       # Send message
-    await ctx.reply("Reply!")      # Reply to message
-    await ctx.edit("Edited!")      # Edit response
-    await ctx.delete()             # Delete response
-```
+`message`, `client`, `command_name`, `args`, `author`, `guild_id`,
+`channel_id`, `content`, `await send(content, embed=, embeds=)`,
+`await reply(content)`.

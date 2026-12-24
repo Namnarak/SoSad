@@ -1,58 +1,40 @@
 # Error Handling
 
-SoSad has a pipeline-based error handling system. Errors propagate through middleware and can be caught globally.
-
-## Global error handler
+Errors from slash command checks, cooldowns and handlers go to the error pipeline.
 
 ```python
+import hikari
 import sosad
 
-bot = sosad.Client(token="...", intents=...)
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
 
-@bot.on_error
-async def handle_error(ctx: sosad.InteractionContext, error: Exception) -> None:
-    if isinstance(error, sosad.CommandNotFound):
-        await ctx.respond("Command not found!")
-    elif isinstance(error, sosad.CheckFailed):
-        await ctx.respond("You don't have permission!")
-    else:
-        await ctx.respond(f"Error: {error}")
-        logger.exception("Unhandled error")
+
+@bot.on_error(sosad.RateLimited)
+async def cooled(error: sosad.RateLimited, ctx: sosad.InteractionContext) -> None:
+    await ctx.respond(f"Wait {error.retry_after:.0f}s", ephemeral=True)
+
+
+@bot.on_error(Exception)
+async def fallback(error: Exception, ctx: sosad.InteractionContext) -> None:
+    print(repr(error))
+    await ctx.respond("Something went wrong", ephemeral=True)
 ```
 
-## Error types
+Note the argument order: `(error, ctx)`. The **first registered** matching handler
+wins, so register specific types before `Exception`.
 
-| Error | Raised when |
+Without a matching handler the default replies ephemerally with the message for
+`CheckFailed` / `RateLimited`, or "An unexpected error occurred." **without logging
+the exception**. Register an `Exception` handler to see errors. If you already
+responded or deferred, use `ctx.edit_response()` or
+`ctx.interaction.execute()` instead of `respond()`.
+
+| Exception | Raised when |
 |---|---|
-| `CommandNotFound` | Unknown command |
-| `CommandError` | Command execution failed |
-| `CheckFailed` | Check returned False |
-| `RateLimited` | Rate limit hit |
-| `SoSadError` | Base error |
+| `SoSadError` | Base class |
+| `CommandError` | Base for command errors (`.ctx`) |
+| `CheckFailed` | A check failed |
+| `RateLimited` | Cooldown exceeded (`.retry_after`) |
+| `CommandNotFound`, `SyncError` | Defined, not currently raised by the framework |
 
-## In middleware
-
-```python
-async def error_middleware(ctx, next_fn, scope):
-    try:
-        await next_fn(ctx, scope)
-    except sosad.CommandNotFound:
-        await ctx.respond("Unknown command!")
-    except sosad.CheckFailed:
-        await ctx.respond("Permission denied!")
-    except Exception as e:
-        await ctx.respond(f"Something went wrong: {e}")
-        raise  # Re-raise for global handler
-
-bot.use(error_middleware)
-```
-
-## discord.py compat
-
-```python
-bot = discord.Bot(command_prefix="!", intents=..., token="...")
-
-@bot.event
-async def on_command_error(ctx, error):
-    await ctx.send(f"Error: {error}")
-```
+Component, modal and prefix handler errors are only logged.

@@ -1,67 +1,70 @@
-# REST API Client
+# REST Mode and REST Client
 
-REST mode runs without a Gateway connection. Perfect for:
+Two different classes, with similar names:
 
-- Discord webhooks (GitHub, Stripe, etc.)
-- Serverless (Cloudflare Workers, AWS Lambda)
-- Microservices
-- Read-only bots
+| Class | Purpose |
+|---|---|
+| `sosad.RestBot` | A bot that receives interactions over HTTP |
+| `sosad.RESTClient` | A small client for calling the Discord API |
 
-## Usage
-
-```python
-from sosad import RESTClient
-
-bot = RESTClient(
-    token="YOUR_TOKEN",
-    public_key="YOUR_PUBLIC_KEY",
-)
-
-async def handle_webhook(request):
-    return await bot.handle_request(request)
-```
-
-## Route registration
+## `sosad.RestBot`
 
 ```python
-# In a plugin
-@sosad.slash_command("stats", "Bot stats")
-async def stats(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Bot is running in REST mode!")
+import sosad
+
+bot = sosad.RestBot(token="TOKEN", public_key="PUBLIC_KEY")
+
+
+@sosad.slash_command("ping", "Pong!")
+async def ping(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Pong!")
+
+
+bot.run(host="0.0.0.0", port=8080)
 ```
 
-## Why REST mode?
+Set the *Interactions Endpoint URL* in the Developer Portal to your public HTTPS
+address.
 
-| Feature | Gateway | REST mode |
+| Argument | Default | Meaning |
 |---|---|---|
-| Connection | Persistent WebSocket | HTTP requests |
-| Latency | Real-time | Request-response |
-| Scalability | Sharded | Stateless (easy scale) |
-| Serverless | ❌ | ✅ |
-| Cold start | ❌ | ✅ (fast) |
-| Resource usage | High (always-on) | Low (per-request) |
-| Webhook support | ❌ | ✅ |
+| `server` | `"hikari"` | `"hikari"` uses `hikari.RESTBot` (path `/`); `"custom"` uses aiohttp (path `/interactions`) |
+| `sync_commands` | `True` | Sync **global** commands on start |
 
-## Deployment
+`run()` also accepts `path`, `ssl_context`, `backlog`, `shutdown_timeout`,
+`socket`, `reuse_address` and `reuse_port`. It is a long-running server: there is
+no request handler for serverless platforms such as AWS Lambda or Cloudflare
+Workers. Events, prefix commands and the gateway cache are unavailable.
 
-### Cloudflare Workers
+## `sosad.RESTClient`
 
 ```python
-from sosad import RESTClient
+import asyncio
 
-bot = RESTClient(token=..., public_key=...)
+import sosad
 
-async def fetch(request):
-    return await bot.handle_request(request)
+
+async def main() -> None:
+    async with sosad.RESTClient(token="TOKEN") as api:
+        response = await api.create_message("CHANNEL_ID", content="Hello")
+        if not response.ok:
+            print(response.status, response.error)
+
+
+asyncio.run(main())
 ```
 
-### AWS Lambda
+Every method returns a `RESTResponse` (`status`, `headers`, `data`, `error`,
+`ok`, `rate_limited`). IDs are strings.
 
-```python
-from sosad import RESTClient
+| Area | Methods |
+|---|---|
+| Channels | `get_channel`, `modify_channel`, `delete_channel` |
+| Messages | `get_messages`, `create_message`, `edit_message`, `delete_message`, `bulk_delete_messages` |
+| Guilds and webhooks | `get_guild`, `create_webhook` |
+| Global commands | `get_global_commands`, `create_global_command`, `edit_global_command`, `delete_global_command`, `bulk_overwrite_global_commands` |
+| Guild commands | `get_guild_commands`, `bulk_overwrite_guild_commands` |
+| Interactions | `create_interaction_response`, `edit_interaction_response`, `create_followup_message` |
 
-bot = RESTClient(token=..., public_key=...)
-
-def handler(event, context):
-    return await bot.handle_request(event)
-```
+It tracks rate limit headers and waits before using an exhausted route. A `429`
+response is **not retried**: it waits, then returns the error to you.

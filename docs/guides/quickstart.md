@@ -1,80 +1,74 @@
 # Quick Start
 
-## Create a project
+## Write the bot
 
-```bash
-sosad new mybot
-cd mybot
-uv sync
-```
+Create `.env`:
 
-The CLI scaffolds a complete project structure:
-
-```
-mybot/
-├── bot.py              # Entry point
-├── .env                # Environment variables
-├── .gitignore
-├── pyproject.toml
-├── plugins/
-│   └── example.py      # Example plugin
-└── .sosad/             # Framework config
-```
-
-## Add your token
-
-Edit `.env`:
-
-```
+```text
 TOKEN=your-discord-bot-token
 ```
 
-## Run
-
-```bash
-uv run bot.py
-```
-
-## Manual setup (without CLI)
+Create `bot.py`:
 
 ```python
-# bot.py
 import hikari
 import sosad
 
-@sosad.slash_command("ping", "Check bot latency")
-async def ping(ctx: sosad.InteractionContext) -> None:
-    await ctx.respond("Pong!")
+
+class Config(sosad.Settings):
+    token: str
+
+
+bot = sosad.Client(token=Config().token, intents=hikari.Intents.ALL_UNPRIVILEGED)
+
+
+@sosad.slash_command("greet", "Greet someone")
+async def greet(ctx: sosad.InteractionContext, user: hikari.User) -> None:
+    await ctx.respond(f"Hello {user.mention}!")
+
 
 if __name__ == "__main__":
-    bot = sosad.Client(
-        token="YOUR_TOKEN_HERE",
-        intents=hikari.Intents.ALL_UNPRIVILEGED,
-    )
     bot.run()
 ```
 
-## Using discord.py compat
+Run it:
+
+```bash
+python bot.py
+```
+
+Commands are synced to Discord every time the bot starts. Global commands can take
+a while to appear. To see changes immediately while developing, also sync them to
+one test server:
 
 ```python
-import sosad.compat as discord
-import hikari
+GUILD_ID = 123456789012345678
+bot.guild_id = GUILD_ID
 
-bot = discord.Bot(
-    command_prefix="!",
-    intents=hikari.Intents.ALL_UNPRIVILEGED,
-    token="YOUR_TOKEN_HERE",
-)
-
-@bot.prefix_command(name="ping")
-async def ping(ctx):
-    await ctx.send("Pong!")
-
-bot.run()
+@sosad.slash_command("dev", "Test command", scopes=[hikari.Snowflake(GUILD_ID)])
+async def dev(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Guild command")
 ```
+
+Only commands whose `scopes` contain that guild ID are synced to the guild.
+
+## Scaffold a project
+
+```bash
+sosad new mybot                       # gateway template
+sosad new mybot --template rest       # also: components, minimal
+```
+
+`sosad init` is the same command. The default template creates `bot.py`, `.env`,
+`.gitignore`, `pyproject.toml` and `plugins/`.
+
+!!! failure "The scaffold does not start as generated"
+    The `gateway` and `rest` templates combine a `plugins/` directory with a
+    `@sosad.task`, which raises `RuntimeError: There is no current event loop` on
+    startup. Delete the `@sosad.task` function (or the `plugins/` directory) from
+    the generated project. The `components` template's paginator code is also
+    broken. See [Known limitations](limitations.md).
 
 ## Next
 
-- [Commands](commands.md) — slash commands, subcommands, groups
-- [Context](context.md) — responding, deferring, editing
-- [Components](components.md) — buttons, selects, modals
+[Commands](commands.md) · [Context](context.md) · [Components](components.md)
