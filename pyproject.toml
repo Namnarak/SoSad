@@ -1,6 +1,6 @@
 [project]
 name = "sosad"
-version = "0.4.6"
+version = "0.4.7"
 description = "A modern, modular, type-safe Discord framework built on Hikari"
 license = { text = "MIT" }
 readme = "README.md"
