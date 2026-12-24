@@ -107,8 +107,209 @@ async def confirm(ctx: sosad.InteractionContext) -> None:
 
 Rate limiting for gateway and REST bot calls is handled by Hikari.
 
-Some features have limits (for example, persistent views are not restored after a
-restart). Read [Known limitations](https://sosad.cytechteam.dev/guides/limitations/).
+## Commands
+
+A parameter without a default is required. Use plain types: `str | None` is not
+recognised, so write `text: str = ""` for an optional option.
+
+```python
+import sosad
+
+
+@sosad.command_group("config", "Configuration")
+async def config_group() -> None:
+    pass  # never called
+
+
+@sosad.sub_command("config", "set", "Set a value")
+async def config_set(ctx: sosad.InteractionContext, key: str, value: str) -> None:
+    await ctx.respond(f"{key} = {value}")
+```
+
+Prefix commands read their arguments from `ctx.args` and need the Message
+Content intent:
+
+```python
+from sosad.commands.prefix import PrefixContext, prefix_command
+
+
+@prefix_command(name="echo")
+async def echo(ctx: PrefixContext) -> None:
+    await ctx.send(" ".join(ctx.args) or "(nothing)")
+```
+
+## Responding
+
+```python
+import hikari
+import sosad
+
+
+@sosad.slash_command("report", "Slow work")
+async def report(ctx: sosad.InteractionContext) -> None:
+    await ctx.defer(ephemeral=True)
+    await ctx.edit_response(embed=hikari.Embed(title="Done"))
+```
+
+## Modals and pages
+
+```python
+import hikari
+import sosad
+
+
+async def submitted(ctx: sosad.ComponentContext) -> None:
+    await ctx.respond().content("Thanks").ephemeral()
+
+
+@sosad.slash_command("feedback", "Send feedback")
+async def feedback(ctx: sosad.InteractionContext) -> None:
+    modal = sosad.Modal(title="Feedback", on_submit=submitted)
+    modal.text_input("message", label="Message", style=hikari.TextInputStyle.PARAGRAPH)
+    await ctx.respond().modal(modal)
+
+
+@sosad.slash_command("pages", "Paginated text")
+async def pages(ctx: sosad.InteractionContext) -> None:
+    pager = sosad.Paginator(["Page one", "Page two"], timeout=60)
+    await ctx.respond(pager.current_page).components(pager)
+```
+
+## Dependency injection and middleware
+
+```python
+import hikari
+import sosad
+
+
+class Database:
+    async def count_users(self) -> int:
+        return 0
+
+
+async def audit(ctx, next_fn, scope) -> None:
+    print(ctx.interaction.command_name)
+    await next_fn(ctx, scope)
+
+
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
+bot.container.value(Database, Database())
+bot.use(audit)
+
+
+@sosad.slash_command("users", "Count users")
+async def users(ctx: sosad.InteractionContext, db: Database) -> None:
+    await ctx.respond(str(await db.count_users()))
+```
+
+## Errors, events and tasks
+
+```python
+import hikari
+import sosad
+
+
+@sosad.listen(hikari.StartedEvent)
+async def ready(event: hikari.StartedEvent) -> None:
+    print("Ready")
+
+
+@sosad.task(interval=300)  # seconds
+async def cleanup() -> None:
+    print("cleaning")
+```
+
+Register error handlers on the client. The arguments are `(error, ctx)`:
+
+```python
+import hikari
+import sosad
+
+bot = sosad.Client(token="TOKEN", intents=hikari.Intents.ALL_UNPRIVILEGED)
+
+
+@bot.on_error(sosad.RateLimited)
+async def cooled(error: sosad.RateLimited, ctx: sosad.InteractionContext) -> None:
+    await ctx.respond(f"Wait {error.retry_after:.0f}s", ephemeral=True)
+```
+
+## Plugins
+
+A plugin is a file in `plugins/`. Its decorators register on import, and
+`setup(client)` is optional.
+
+```python
+# plugins/greetings.py
+import sosad
+
+
+@sosad.slash_command("hello", "Say hello")
+async def hello(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Hello")
+
+
+def setup(client) -> None:
+    pass
+```
+
+## CLI
+
+```bash
+sosad new mybot                  # gateway template
+sosad new mybot --template rest  # also: components, minimal
+```
+
+The `components` template's paginator code is currently broken.
+
+## REST mode
+
+```python
+import sosad
+
+bot = sosad.RestBot(token="TOKEN", public_key="PUBLIC_KEY")
+
+
+@sosad.slash_command("ping", "Pong!")
+async def ping(ctx: sosad.InteractionContext) -> None:
+    await ctx.respond("Pong!")
+
+
+bot.run(host="0.0.0.0", port=8080)
+```
+
+This is a long-running HTTP server, not a serverless request handler.
+
+## discord.py compatibility
+
+```python
+from discord.ext import commands
+
+import discord
+
+bot = commands.Bot(command_prefix="!", intents=discord.Intents.default())
+
+
+@bot.command(name="ban")
+@commands.has_permissions(ban_members=True)
+async def ban(ctx):
+    await ctx.send("Allowed")
+
+
+bot.run("TOKEN")
+```
+
+`@bot.command()` registers a **slash** command. Use `@bot.prefix_command()` for a
+`!` command. Event decorators need parentheses: `@bot.event()`.
+
+## Limitations
+
+- Persistent views are not restored after a restart.
+- No autocomplete in native slash commands.
+- The paginator sends a new message on each click.
+- Middleware cannot catch handler errors; use `on_error`.
+- Native `has_permissions` checks only its first argument; use `requires_permissions`.
+
+Full list: [Known limitations](https://sosad.cytechteam.dev/guides/limitations/).
 
 ## Documentation
 
