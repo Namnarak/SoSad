@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import inspect
+import logging
 import sys
 from collections.abc import Callable
 from typing import Any, Literal
@@ -22,6 +23,8 @@ from sosad.core.client import Client
 from sosad.core.rest_client import RESTClient
 
 BotMode = Literal["gateway", "rest"]
+
+logger = logging.getLogger("sosad.compat")
 
 
 class Bot:
@@ -213,7 +216,9 @@ class Bot:
     ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
             resolved_type = event_type or self._event_type_for_name(func.__name__)
-            if resolved_type is not None and hasattr(self._client, "listen"):
+            if resolved_type is None:
+                self._warn_unwired(func.__name__)
+            elif hasattr(self._client, "listen"):
                 self._client.listen(resolved_type)(self._adapt_event(func, resolved_type))
             return func
 
@@ -617,6 +622,14 @@ class Bot:
         return [value for value in vars(type(cog)).values() if isinstance(value, Command)]
 
     @staticmethod
+    def _warn_unwired(name: str) -> None:
+        logger.warning(
+            "%s is never called: the compat layer only wires on_ready, on_message "
+            "and on_interaction. Use @sosad.listen with a Hikari event instead.",
+            name,
+        )
+
+    @staticmethod
     def _event_type_for_name(name: str) -> type[hikari.Event] | None:
         mapping: dict[str, type[hikari.Event]] = {
             "on_ready": hikari.StartedEvent,
@@ -648,6 +661,13 @@ class Bot:
                 self._ready.set()
 
             self._client.listen(hikari.StartedEvent)(setup)
+
+        for cls in type(self).__mro__:
+            if cls is Bot:
+                break
+            for name in vars(cls):
+                if name.startswith("on_") and self._event_type_for_name(name) is None:
+                    self._warn_unwired(name)
 
         for name in ("on_message", "on_interaction", "on_ready"):
             callback = getattr(type(self), name, None)

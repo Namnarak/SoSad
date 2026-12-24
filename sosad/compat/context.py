@@ -119,7 +119,10 @@ class Context:
     ) -> Any:
         """Send through either an interaction response or a message context."""
         del tts
+        mentions = kwargs.pop("allowed_mentions", None)
         if isinstance(self._ctx, PrefixContext):
+            if mentions is not None:
+                kwargs.update(mentions.to_hikari())
             if view is not None:
                 kwargs["components"] = view
             if file is not None:

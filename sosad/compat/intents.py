@@ -66,6 +66,9 @@ class _MutableIntents:
     guilds = _intent_property("GUILDS")
     members = _intent_property("GUILD_MEMBERS")
     bans = _intent_property("GUILD_MODERATION")
+    moderation = _intent_property("GUILD_MODERATION")
+    auto_moderation_configuration = _intent_property("AUTO_MODERATION_CONFIGURATION")
+    auto_moderation_execution = _intent_property("AUTO_MODERATION_EXECUTION")
     emojis = _intent_property("GUILD_EMOJIS_AND_STICKERS")
     integrations = _intent_property("GUILD_INTEGRATIONS")
     webhooks = _intent_property("GUILD_WEBHOOKS")
@@ -80,6 +83,16 @@ class _MutableIntents:
     dm_typing = _intent_property("DM_MESSAGE_TYPING")
     message_content = _intent_property("MESSAGE_CONTENT")
     guild_scheduled_events = _intent_property("GUILD_SCHEDULED_EVENTS")
+
+    @property
+    def auto_moderation(self) -> bool:
+        return self._combined("AUTO_MODERATION_CONFIGURATION", "AUTO_MODERATION_EXECUTION")
+
+    @auto_moderation.setter
+    def auto_moderation(self, enabled: bool) -> None:
+        self._set_combined(
+            ("AUTO_MODERATION_CONFIGURATION", "AUTO_MODERATION_EXECUTION"), enabled
+        )
 
     @property
     def messages(self) -> bool:

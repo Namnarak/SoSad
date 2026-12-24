@@ -134,12 +134,22 @@ class AllowedMentions:
         self.roles = roles
         self.replied_user = replied_user
 
-    def none(self) -> AllowedMentions:
-        self.everyone = False
-        self.users = False
-        self.roles = False
-        self.replied_user = False
-        return self
+    @classmethod
+    def none(cls) -> AllowedMentions:
+        return cls(everyone=False, users=False, roles=False, replied_user=False)
+
+    @classmethod
+    def all(cls) -> AllowedMentions:
+        return cls()
+
+    def to_hikari(self) -> dict[str, bool]:
+        """Keyword arguments for Hikari's message-sending methods."""
+        return {
+            "mentions_everyone": self.everyone,
+            "user_mentions": self.users,
+            "role_mentions": self.roles,
+            "mentions_reply": self.replied_user,
+        }
 
 
 # Hikari's models are already the useful runtime objects.  These aliases keep

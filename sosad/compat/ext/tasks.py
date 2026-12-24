@@ -5,8 +5,21 @@ from __future__ import annotations
 import asyncio
 import inspect
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from datetime import time as datetime_time
 from typing import Any
+
+
+def _seconds_until(times: datetime_time | list[datetime_time], now: datetime) -> float:
+    """Seconds from ``now`` to the next of ``times``. Naive times are UTC."""
+    waits: list[float] = []
+    for at in [times] if isinstance(times, datetime_time) else times:
+        local = now.astimezone(at.tzinfo or UTC)
+        target = datetime.combine(local.date(), at.replace(tzinfo=None), local.tzinfo)
+        if target <= local:
+            target += timedelta(days=1)
+        waits.append(target.timestamp() - now.timestamp())
+    return min(waits)
 
 
 class Loop:
@@ -87,6 +100,8 @@ class BoundLoop:
         iteration = 0
         try:
             while self._loop.count is None or iteration < self._loop.count:
+                if self._loop.time is not None:
+                    await asyncio.sleep(_seconds_until(self._loop.time, datetime.now(UTC)))
                 try:
                     result = callback(*args, **kwargs)
                     if inspect.isawaitable(result):
@@ -103,7 +118,8 @@ class BoundLoop:
                 iteration += 1
                 if self._loop.count is not None and iteration >= self._loop.count:
                     break
-                await asyncio.sleep(self._loop.seconds)
+                if self._loop.time is None:
+                    await asyncio.sleep(self._loop.seconds)
         finally:
             after = self._loop.after_loop_callback
             if after is not None:
