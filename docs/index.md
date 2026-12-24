@@ -4,7 +4,7 @@
 
 SoSad adds decorator-based slash commands, checks, cooldowns, middleware,
 dependency injection, components and a partial `discord.py` compatibility layer
-on top of Hikari. These pages describe version **0.4.5**.
+on top of Hikari. These pages describe version **0.4.6**.
 
 ```python
 import hikari
@@ -26,10 +26,9 @@ async def ping(ctx: sosad.InteractionContext) -> None:
 bot.run()
 ```
 
-!!! warning "Using 0.4.5 from PyPI?"
-    These pages describe the current source, which fixes serious bugs still
-    present in the published 0.4.5 release, including unenforced permission checks.
-    See [Known limitations](guides/limitations.md#fixed-after-045).
+!!! warning "Upgrade from 0.4.5 or earlier"
+    0.4.6 fixes serious bugs, including permission checks that were not enforced.
+    See [Known limitations](guides/limitations.md#fixed-in-046).
 
 [Get started](guides/installation.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/Namnarak/SoSad){ .md-button }

@@ -63,8 +63,8 @@ sosad new mybot --template rest       # also: components, minimal
 `.gitignore`, `pyproject.toml` and `plugins/`.
 
 !!! note
-    In the published 0.4.5 release the default template crashes on startup; this is
-    fixed in the source. The `components` template's paginator code is still broken.
+    The `components` template's paginator code is currently broken. See
+    [Known limitations](limitations.md).
 
 ## Next
 
