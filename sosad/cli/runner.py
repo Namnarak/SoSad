@@ -245,34 +245,9 @@ async def submit_feedback(ctx: sosad.ComponentContext) -> None:
 async def pages(ctx: sosad.InteractionContext) -> None:
     items = [f"Page {i}: Content here..." for i in range(1, 6)]
 
-    paginator = sosad.components.paginator.Paginator(
-        items,
-        timeout=60.0,
-        show_first_last=True,
-    )
-
-    @paginator.on_click("prev")
-    async def on_prev(ictx):
-        paginator.current -= 1
-        await ctx.respond().content(paginator.current_page).components(paginator).send()
-
-    @paginator.on_click("next")
-    async def on_next(ictx):
-        paginator.current += 1
-        await ctx.respond().content(paginator.current_page).components(paginator).send()
-
-    @paginator.on_click("first")
-    async def on_first(ictx):
-        paginator.current = 0
-        await ctx.respond().content(paginator.current_page).components(paginator).send()
-
-    @paginator.on_click("last")
-    async def on_last(ictx):
-        paginator.current = len(items) - 1
-        await ctx.respond().content(paginator.current_page).components(paginator).send()
-
+    paginator = sosad.Paginator(items, timeout=60.0)
     paginator.update_page_indicator()
-    await ctx.respond().content(paginator.current_page).components(paginator).send()
+    await ctx.respond(paginator.current_page).components(paginator).send()
 
 
 if __name__ == "__main__":

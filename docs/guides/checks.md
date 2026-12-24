@@ -33,8 +33,8 @@ async def kick(ctx: sosad.InteractionContext) -> None:
 | `dm_only()` | Used in a DM |
 | `has_role(*role_ids)` | Member has any of the roles |
 | `requires_permissions(*perms)` | Member has **all** the permissions |
-| `has_permissions(perm)` | Member has the permission. **Only the first argument is checked.** |
-| `bot_has_permissions(perm)` | Currently raises an error; do not use |
+| `has_permissions(*perms)` | Same as `requires_permissions` |
+| `bot_has_permissions(*perms)` | The bot has all the permissions in the channel |
 
 Administrators are not treated specially beyond the permissions Discord reports.
 

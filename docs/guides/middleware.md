@@ -28,10 +28,9 @@ command (respond first, or Discord shows "interaction failed"). Middleware runs 
 registration order on the way in and reverse order on the way out. Add it before
 `run()`.
 
-!!! warning "Middleware does not see handler errors"
-    Exceptions from checks, cooldowns and handlers are caught by the
-    [error pipeline](errors.md) *inside* the middleware chain. A `try/except`
-    around `next_fn` will not catch them.
+Exceptions from checks, cooldowns and handlers pass through your middleware. Re-raise
+them so the [error pipeline](errors.md) can reply. Use `try/finally` for code that
+must always run.
 
 ## Built-in
 

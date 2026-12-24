@@ -8,6 +8,7 @@ from typing import Any
 
 import hikari
 
+from sosad.commands.annotations import unwrap_optional
 from sosad.context.context import InteractionContext
 from sosad.di.scopes import ScopeManager
 
@@ -135,6 +136,14 @@ def build_handler_args(
         if name not in kwargs:
             kwargs[name] = option_values[name]
 
+    # An omitted ``X | None`` option without a default is passed as ``None``.
+    for name, param in sig.parameters.items():
+        if name in kwargs or param.default is not inspect.Parameter.empty:
+            continue
+        inner, optional = unwrap_optional(hints.get(name, param.annotation))
+        if optional and inner in _PRIMITIVE_TYPES:
+            kwargs[name] = None
+
     return kwargs
 
 
@@ -153,7 +162,7 @@ def get_di_params(handler: Any) -> dict[str, inspect.Parameter]:
         ann = hints.get(name, param.annotation)
         if ann in _FRAMEWORK_TYPES:
             continue
-        if ann in _PRIMITIVE_TYPES:
+        if unwrap_optional(ann)[0] in _PRIMITIVE_TYPES:
             continue
         if ann is Any or isinstance(ann, str):
             continue

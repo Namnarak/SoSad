@@ -109,8 +109,7 @@ Rate limiting for gateway and REST bot calls is handled by Hikari.
 
 ## Commands
 
-A parameter without a default is required. Use plain types: `str | None` is not
-recognised, so write `text: str = ""` for an optional option.
+A parameter without a default is required. `str | None` makes an option optional.
 
 ```python
 import sosad
@@ -259,8 +258,6 @@ sosad new mybot                  # gateway template
 sosad new mybot --template rest  # also: components, minimal
 ```
 
-The `components` template's paginator code is currently broken.
-
 ## REST mode
 
 ```python
@@ -305,9 +302,6 @@ bot.run("TOKEN")
 
 - Persistent views are not restored after a restart.
 - No autocomplete in native slash commands.
-- The paginator sends a new message on each click.
-- Middleware cannot catch handler errors; use `on_error`.
-- Native `has_permissions` checks only its first argument; use `requires_permissions`.
 
 Full list: [Known limitations](https://sosad.cytechteam.dev/guides/limitations/).
 

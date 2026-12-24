@@ -64,13 +64,10 @@ bot.run("TOKEN")
 ## Events
 
 ```python
-@bot.event()          # the parentheses are required
+@bot.event()          # `@bot.event` also works
 async def on_ready(event):
     print("Ready")
 ```
-
-!!! warning
-    Bare `@bot.event` (without parentheses) silently registers nothing.
 
 Only `on_ready`, `on_message` and `on_interaction` are recognised. `on_ready`
 receives the Hikari `StartedEvent`; `on_message` receives a `hikari.Message`. For

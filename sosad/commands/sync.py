@@ -57,11 +57,9 @@ class CommandSyncer:
         """Convert a command dict to a Hikari application-command builder."""
         command_type = hikari.CommandType(cmd.get("type", hikari.CommandType.SLASH))
         if command_type != hikari.CommandType.SLASH:
-            return self._rest.context_menu_command_builder(command_type, cmd["name"])
-        builder = self._rest.slash_command_builder(
-            cmd["name"],
-            cmd["description"],
-        )
+            builder = self._rest.context_menu_command_builder(command_type, cmd["name"])
+        else:
+            builder = self._rest.slash_command_builder(cmd["name"], cmd["description"])
         if "default_member_permissions" in cmd:
             builder.set_default_member_permissions(self._coerce_permissions(cmd["default_member_permissions"]))
         if cmd.get("nsfw"):

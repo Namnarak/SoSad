@@ -253,3 +253,85 @@ def test_unwired_event_warns(caplog: pytest.LogCaptureFixture) -> None:
         pass
 
     assert "on_member_join is never called" in caplog.text
+
+
+async def test_optional_option_is_registered_and_defaults_to_none() -> None:
+    seen: list[Any] = []
+
+    @sosad.slash_command("note", "Note")
+    async def note(ctx: Any, text: str | None) -> None:
+        seen.append(text)
+
+    assert [(o.name, o.required) for o in note.options] == [("text", False)]
+    assert await invoke(make_client(), "note") == []
+    assert seen == [None]
+
+
+def test_permissions_and_nsfw_reach_the_payload() -> None:
+    wanted = hikari.Permissions.BAN_MEMBERS | hikari.Permissions.KICK_MEMBERS
+
+    @sosad.slash_command("mod", "Mod", default_member_permissions=wanted, nsfw=True)
+    async def mod(ctx: Any) -> None:
+        pass
+
+    (payload,) = get_registry().build_hikari_commands("global")
+    assert payload["default_member_permissions"] == str(int(wanted))
+    assert payload["nsfw"] is True
+
+
+async def test_has_permissions_requires_all_of_them() -> None:
+    ban, kick = hikari.Permissions.BAN_MEMBERS, hikari.Permissions.KICK_MEMBERS
+    ctx = MagicMock(guild_id=GUILD)
+    ctx.interaction.member.permissions = ban
+    assert not (await sosad.has_permissions(ban, kick)(ctx)).passed
+    ctx.interaction.app_permissions = ban | kick
+    assert (await sosad.bot_has_permissions(ban, kick)(ctx)).passed
+    ctx.interaction.app_permissions = ban
+    assert not (await sosad.bot_has_permissions(ban, kick)(ctx)).passed
+
+
+async def test_paginator_edits_the_message() -> None:
+    pager = sosad.Paginator(["a", "b"])
+    interaction = MagicMock(spec=hikari.ComponentInteraction)
+    interaction.create_initial_response = AsyncMock()
+    ctx = sosad.InteractionContext(interaction=interaction, client=None, app=None)
+    await pager._on_next(ctx)
+    sent = interaction.create_initial_response.await_args
+    assert sent.args[0] == hikari.ResponseType.MESSAGE_UPDATE
+
+
+def test_bare_event_decorator(monkeypatch: pytest.MonkeyPatch) -> None:
+    bot = discord.Bot()
+    wired: list[Any] = []
+    monkeypatch.setattr(bot._client, "listen", lambda event: wired.append)
+
+    @bot.event
+    async def on_message(message: Any) -> None:
+        pass
+
+    assert on_message is not None and len(wired) == 1
+
+
+async def test_middleware_sees_handler_errors() -> None:
+    seen: list[type] = []
+
+    async def watch(ctx: Any, next_fn: Any, scope: Any) -> None:
+        try:
+            await next_fn(ctx, scope)
+        except ValueError as exc:
+            seen.append(type(exc))
+            raise
+
+    @sosad.slash_command("boom", "Boom")
+    async def boom(ctx: Any) -> None:
+        raise ValueError("no")
+
+    client = make_client()
+    client.use(watch)
+    errors = await invoke(client, "boom")
+    assert seen == [ValueError]
+    assert [type(e) for e in errors] == [ValueError]
+
+
+def make_client() -> sosad.Client:
+    return sosad.Client(token="x", intents=hikari.Intents.NONE)

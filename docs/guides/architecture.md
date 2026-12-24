@@ -11,7 +11,7 @@ How a slash command travels from Discord to your function.
 4. Middleware runs: logging first, then yours in registration order.
 5. Checks run, then the cooldown.
 6. Options and dependencies are bound, and the handler runs.
-7. Exceptions from steps 5–6 go to the error pipeline; middleware then unwinds.
+7. Exceptions from steps 5–6 pass through middleware, then reach the error pipeline.
 
 Buttons, selects and modals are looked up by `custom_id` and called directly, with
 no middleware, checks, DI or error pipeline.

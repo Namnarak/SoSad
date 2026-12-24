@@ -25,11 +25,11 @@ Name the context parameter `ctx`.
 |---|---|---|
 | `name`, `description` | required | Shown in Discord |
 | `scopes` | `("global",)` | `"global"` and/or `hikari.Snowflake` guild IDs |
-| `default_member_permissions` | `None` | A **single** `hikari.Permissions` flag. Combined flags make sync fail. |
+| `default_member_permissions` | `None` | `hikari.Permissions`; combine flags with `\|` |
 | `is_guild_only` | `False` | Only usable in servers |
 | `is_dm_only` | `False` | User-install command for DMs |
 | `option_descriptions` | `None` | Parameter name → description |
-| `nsfw` | `False` | Accepted but currently not sent to Discord |
+| `nsfw` | `False` | Marks the command as age-restricted |
 
 ## Option types
 
@@ -44,9 +44,7 @@ Name the context parameter `ctx`.
 
 A parameter is **required** when it has no default.
 
-!!! warning
-    Use the plain type. `str | None` or `Optional[str]` is not recognised and the
-    option is silently left out. For an optional option write `text: str = ""`.
+`text: str | None` (or `Optional[str]`) is optional, and is `None` when omitted.
 
 Choices, min/max values, lengths and autocomplete are not available in the native
 decorator. (Choices are available through the

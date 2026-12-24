@@ -130,5 +130,4 @@ async def pages(ctx: sosad.InteractionContext) -> None:
 
 Pages may be strings or `hikari.Embed` objects; `renderer=` converts other data.
 Options: `show_first_last=True`, `show_stop=False`. Navigation is wired
-automatically. **Each click currently sends a new message** instead of editing the
-original.
+automatically. Each click edits the message.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import hikari
@@ -191,6 +192,9 @@ class Paginator(PersistentView):
 
     async def _on_stop(self, ctx: Any) -> None:
         PersistentView.views.pop(self.id, None)
+        await ctx.interaction.create_initial_response(
+            hikari.ResponseType.MESSAGE_UPDATE, components=[]
+        )
 
     async def _update_message(self, ctx: Any) -> None:
         content = self.current_page
@@ -200,7 +204,10 @@ class Paginator(PersistentView):
             builder = ctx.respond().embed(content)
         else:
             builder = ctx.respond().content(str(content))
-        await builder.components(self).send()
+        builder = builder.components(self)
+        if isinstance(ctx.interaction, hikari.ComponentInteraction):
+            builder = replace(builder, _response_type=hikari.ResponseType.MESSAGE_UPDATE)
+        await builder.send()
 
 
 __all__ = ["Paginator"]

@@ -65,10 +65,6 @@ sosad new mybot --template rest       # also: components, minimal
 `sosad init` is the same command. The default template creates `bot.py`, `.env`,
 `.gitignore`, `pyproject.toml` and `plugins/`.
 
-!!! note
-    The `components` template's paginator code is currently broken. See
-    [Known limitations](limitations.md).
-
 ## Next
 
 [Commands](commands.md) · [Context](context.md) · [Components](components.md)
