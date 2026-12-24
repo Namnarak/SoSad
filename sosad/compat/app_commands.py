@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from sosad.compat import app_checks as checks
+
 
 class locale_str:  # noqa: N801
     """A translatable string wrapper matching discord.py's API."""
@@ -221,6 +223,7 @@ __all__ = [
     "CommandTree",
     "ContextMenu",
     "autocomplete",
+    "checks",
     "choices",
     "command",
     "describe",

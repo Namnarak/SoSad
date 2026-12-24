@@ -335,3 +335,35 @@ async def test_middleware_sees_handler_errors() -> None:
 
 def make_client() -> sosad.Client:
     return sosad.Client(token="x", intents=hikari.Intents.NONE)
+
+
+@pytest.mark.parametrize("above", [True, False])
+async def test_app_commands_checks_are_enforced(above: bool) -> None:
+    from discord import app_commands
+
+    ran: list[bool] = []
+    bot = discord.Bot()
+    check = app_commands.checks.has_permissions(administrator=True)
+    register = bot.tree.command(name="admin")
+
+    async def admin(interaction: Any) -> None:
+        ran.append(True)
+
+    check(register(admin)) if above else register(check(admin))
+
+    assert isinstance((await invoke(bot, "admin"))[0], sosad.CheckFailed)
+    assert not ran
+    assert await invoke(bot, "admin", permissions=hikari.Permissions.ADMINISTRATOR) == []
+    assert ran
+
+
+async def test_app_commands_cooldown_is_enforced() -> None:
+    bot = discord.Bot()
+
+    @bot.tree.command(name="slow")
+    @discord.app_commands.checks.cooldown(1, 60)
+    async def slow(interaction: Any) -> None:
+        pass
+
+    assert await invoke(bot, "slow") == []
+    assert isinstance((await invoke(bot, "slow"))[0], sosad.RateLimited)
