@@ -107,6 +107,15 @@ async def confirm(ctx: sosad.InteractionContext) -> None:
 
 Rate limiting for gateway and REST bot calls is handled by Hikari.
 
+## Docker
+
+```bash
+docker run --rm -e TOKEN -v "$PWD:/app" ghcr.io/namnarak/sosad:latest
+```
+
+This runs `bot.py` from the current directory, with `TOKEN` taken from your
+shell. Other dependencies of your bot need your own image based on this one.
+
 ## Commands
 
 A parameter without a default is required. Use plain types: `str | None` is not
