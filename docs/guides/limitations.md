@@ -6,7 +6,7 @@ What does not work yet, and what to do instead.
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 
-## Fixed in the next release
+## Fixed in 0.4.8
 
 - `str | None` options were dropped
 - Combined `default_member_permissions` broke sync, and `nsfw` was not sent
