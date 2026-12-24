@@ -1,5 +1,8 @@
 # Background Tasks
 
+Run a coroutine on a fixed interval.
+{ .lead }
+
 ```python
 import sosad
 

@@ -1,5 +1,8 @@
 # Commands
 
+Define slash commands, subcommands and prefix commands.
+{ .lead }
+
 ## Slash commands
 
 ```python

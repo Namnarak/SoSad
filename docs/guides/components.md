@@ -1,5 +1,8 @@
 # Components
 
+Add buttons, select menus, modals and pages to messages.
+{ .lead }
+
 ## Buttons and selects with a view
 
 ```python

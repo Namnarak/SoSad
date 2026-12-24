@@ -1,5 +1,8 @@
 # Checks & Cooldowns
 
+Limit who can run a command, and how often.
+{ .lead }
+
 ## Checks
 
 Checks are **factories**: call them, and pass the result to `@sosad.check`.

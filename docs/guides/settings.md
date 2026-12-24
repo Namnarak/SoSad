@@ -1,5 +1,8 @@
 # Settings
 
+Read configuration from the environment and `.env`.
+{ .lead }
+
 `sosad.Settings` is a `pydantic-settings` `BaseSettings` that reads `.env` in the
 working directory.
 

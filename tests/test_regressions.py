@@ -195,3 +195,61 @@ def test_run_with_plugin_and_task(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(sosad.Client, "_sync_all_commands", AsyncMock())
     sosad.Client(token="x", intents=hikari.Intents.NONE).run()
     assert ran
+
+
+def test_allowed_mentions_none_is_a_constructor() -> None:
+    mentions = discord.AllowedMentions.none()
+    assert not any(mentions.to_hikari().values())
+
+
+async def test_prefix_send_translates_allowed_mentions() -> None:
+    from sosad.commands.prefix import PrefixContext
+
+    native = MagicMock(spec=PrefixContext)
+    native.send = AsyncMock()
+    context = discord.ext.commands.Context(native)
+    await context.send("hi", allowed_mentions=discord.AllowedMentions.none())
+    sent = native.send.await_args.kwargs
+    assert sent["mentions_everyone"] is False
+    assert "allowed_mentions" not in sent
+
+
+def test_moderation_intents_change_the_value() -> None:
+    intents = discord.Intents.none()
+    intents.moderation = True
+    intents.auto_moderation = True
+    wanted = (
+        hikari.Intents.GUILD_MODERATION
+        | hikari.Intents.AUTO_MODERATION_CONFIGURATION
+        | hikari.Intents.AUTO_MODERATION_EXECUTION
+    )
+    assert intents.to_hikari() == wanted
+
+
+async def test_loop_with_time_waits_instead_of_spinning() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from sosad.compat.ext import tasks
+
+    ran: list[bool] = []
+
+    class Job:
+        @tasks.loop(time=(datetime.now(UTC) + timedelta(hours=1)).time())
+        async def work(self) -> None:
+            ran.append(True)
+
+    job = Job()
+    job.work.start()
+    await asyncio.sleep(0.05)
+    job.work.cancel()
+    assert ran == []
+
+
+def test_unwired_event_warns(caplog: pytest.LogCaptureFixture) -> None:
+    bot = discord.Bot()
+
+    @bot.event()
+    async def on_member_join(member: Any) -> None:
+        pass
+
+    assert "on_member_join is never called" in caplog.text

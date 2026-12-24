@@ -1,5 +1,8 @@
 # Known Limitations
 
+What does not work yet, and what to do instead.
+{ .lead }
+
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 
@@ -13,6 +16,14 @@ Upgrade with `pip install -U sosad`.
 | Compat permission and owner decorators are not enforced, including on `!` commands | Check inside the handler |
 | Plugins + `@sosad.task` crashes on startup (also hits `sosad new`) | Use only one of the two |
 | DI fails with `from __future__ import annotations` | Remove the import |
+
+## Compat layer
+
+| Issue | Workaround |
+|---|---|
+| Only `on_ready`, `on_message` and `on_interaction` are wired | Use `@sosad.listen` |
+| `allowed_mentions` is ignored on slash command replies, which mention nobody | — |
+| Many `discord.py` APIs are missing, including Components V2 | — |
 
 ## Permissions
 

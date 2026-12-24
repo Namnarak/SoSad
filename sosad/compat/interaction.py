@@ -49,6 +49,10 @@ class InteractionFollowup:
         payload = dict(kwargs)
         payload.pop("wait", None)
         payload.pop("ephemeral", None)
+        mentions = payload.pop("allowed_mentions", None)
+        if mentions is not None:
+            payload.update(mentions.to_hikari())
+            payload.pop("mentions_reply", None)  # webhooks cannot reply
         return await rest.execute_webhook(
             self._interaction._raw.application_id,
             self._interaction._raw.token,

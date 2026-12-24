@@ -1,5 +1,8 @@
 # Context
 
+The object your handler receives, and how to reply with it.
+{ .lead }
+
 ## `InteractionContext`
 
 Passed to slash commands **and to button and select handlers**.

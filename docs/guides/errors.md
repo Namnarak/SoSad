@@ -1,5 +1,8 @@
 # Error Handling
 
+Handle failed checks, cooldowns and exceptions.
+{ .lead }
+
 Errors from slash command checks, cooldowns and handlers go to the error pipeline.
 
 ```python

@@ -1,5 +1,8 @@
 # Quick Start
 
+Build a small bot and run it on your server.
+{ .lead }
+
 ## Write the bot
 
 Create `.env`:

@@ -1,5 +1,8 @@
 # Events
 
+React to Discord events through Hikari.
+{ .lead }
+
 Events are Hikari events. Use the module decorator (gateway only):
 
 ```python
