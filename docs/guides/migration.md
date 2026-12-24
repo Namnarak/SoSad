@@ -92,6 +92,10 @@ async def setup(bot):
     await bot.add_cog(Greetings())
 ```
 
+`app_commands.checks` supports `has_permissions`, `bot_has_permissions`, `has_role`,
+`has_any_role` and `cooldown(rate, per)` (per user; no custom `key`). A failed check
+raises `sosad.CheckFailed` or `sosad.RateLimited`, not the discord.py exception classes.
+
 Load with `await bot.load_extension("cogs.greetings")`. `Cog.listener` methods are
 not connected.
 
