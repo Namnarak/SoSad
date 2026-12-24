@@ -114,8 +114,6 @@ class BaseClient:
 
     def _build_pipeline(self) -> HandlerFunc:
         stack = MiddlewareStack()
-        for mw in self._middleware_stack._middlewares:
-            stack.add(mw)
 
         error_pipeline = self._error_pipeline
 
@@ -129,11 +127,13 @@ class BaseClient:
             except Exception as exc:
                 await error_pipeline.handle(exc, ctx)
 
+        # Outermost, so user middleware can observe errors before they are handled.
         stack.add(error_handler_middleware)
+        for mw in self._middleware_stack._middlewares:
+            stack.add(mw)
 
         registry = self._registry
         container = self._container
-        error_pipe = self._error_pipeline
 
         async def final_handler(
             ctx: InteractionContext,
@@ -144,10 +144,7 @@ class BaseClient:
             meta = registry.resolve(ctx.interaction)
             if meta is None:
                 return
-            try:
-                await execute_command(meta, ctx, scope, container)
-            except Exception as exc:
-                await error_pipe.handle(exc, ctx)
+            await execute_command(meta, ctx, scope, container)
 
         stack.set_handler(final_handler)
         return stack.build()

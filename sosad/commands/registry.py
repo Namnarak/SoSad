@@ -92,7 +92,9 @@ class CommandRegistry:
             if meta.command_type == hikari.CommandType.SLASH:
                 cmd["description"] = meta.description
             if meta.default_member_permissions is not None:
-                cmd["default_member_permissions"] = str(meta.default_member_permissions)
+                cmd["default_member_permissions"] = str(int(meta.default_member_permissions))
+            if meta.nsfw:
+                cmd["nsfw"] = True
             if meta.is_dm_only:
                 cmd["integration_types"] = [hikari.ApplicationIntegrationType.USER_INSTALL]
                 cmd["contexts"] = [
@@ -128,6 +130,10 @@ class CommandRegistry:
                 "description": group_meta.description,
                 "type": hikari.CommandType.SLASH,
             }
+            if group_meta.default_member_permissions is not None:
+                cmd["default_member_permissions"] = str(
+                    int(group_meta.default_member_permissions)
+                )
             subs = self._group_subs.get(group_name, {})
             sub_options: list[dict[str, Any]] = []
             for sub_name, sub_meta in subs.items():

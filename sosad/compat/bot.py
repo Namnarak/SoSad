@@ -222,6 +222,11 @@ class Bot:
                 self._client.listen(resolved_type)(self._adapt_event(func, resolved_type))
             return func
 
+        # ``@bot.event`` without parentheses passes the function itself.
+        if event_type is not None and not isinstance(event_type, type):
+            func, event_type = event_type, None
+            return decorator(func)
+
         return decorator
 
     def task(

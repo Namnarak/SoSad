@@ -12,6 +12,13 @@ if TYPE_CHECKING:
     from sosad.context.context import InteractionContext
 
 
+def _combine(perms: tuple[hikari.Permissions, ...]) -> hikari.Permissions:
+    combined = hikari.Permissions.NONE
+    for permission in perms:
+        combined |= permission
+    return combined
+
+
 def is_owner(*user_ids: hikari.Snowflake) -> CheckFunc:
     """Check that the author is one of the specified owner IDs.
 
@@ -37,7 +44,8 @@ def has_permissions(*perms: hikari.Permissions) -> CheckFunc:
         member = ctx.interaction.member
         if member is None:
             return CheckResult.fail("Could not resolve member.")
-        if member.permissions & perms[0] == perms[0]:
+        required = _combine(perms)
+        if member.permissions & required == required:
             return CheckResult.ok()
         return CheckResult.fail("You don't have the required permissions.")
 
@@ -94,14 +102,10 @@ def bot_has_permissions(*perms: hikari.Permissions) -> CheckFunc:
     async def _check(ctx: InteractionContext) -> CheckResult:
         if ctx.guild_id is None:
             return CheckResult.fail("This command can only be used in a guild.")
-        try:
-            bot_user = ctx.client.bot.get_me()
-            if bot_user is None:
-                return CheckResult.fail("Could not resolve bot user.")
-            me = await ctx.client.bot.rest.fetch_member(ctx.guild_id, bot_user.id)
-        except Exception:
-            return CheckResult.fail("Could not resolve bot member.")
-        if me.permissions & perms[0] == perms[0]:
+        # Discord sends the bot's permissions in this channel with the interaction.
+        granted = ctx.interaction.app_permissions
+        required = _combine(perms)
+        if granted is not None and granted & required == required:
             return CheckResult.ok()
         return CheckResult.fail("I don't have the required permissions.")
 

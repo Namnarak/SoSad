@@ -6,6 +6,15 @@ What does not work yet, and what to do instead.
 Behaviour found by reading the source; items marked ✔ were also reproduced by
 running it.
 
+## Fixed in the next release
+
+- `str | None` options were dropped
+- Combined `default_member_permissions` broke sync, and `nsfw` was not sent
+- `has_permissions` and `bot_has_permissions` did not check as described
+- The paginator sent a new message on each click, and the scaffold's copy crashed
+- Bare `@bot.event` registered nothing
+- Middleware could not see handler errors
+
 ## Fixed in 0.4.7
 
 - `AllowedMentions.none()` raised `TypeError`
@@ -32,26 +41,10 @@ Upgrade with `pip install -U sosad`.
 | `allowed_mentions` is ignored on slash command replies, which mention nobody | — |
 | Many `discord.py` APIs are missing, including Components V2 | — |
 
-## Permissions
-
-| Issue | Workaround |
-|---|---|
-| Native `has_permissions` checks only its first argument | Use `requires_permissions` |
-
-## Scaffold
-
-| Issue | Workaround |
-|---|---|
-| The `components` template paginator uses attributes that do not exist | Use the [Paginator example](components.md#paginator) |
-
 ## Commands and checks
 
 | Issue | Workaround |
 |---|---|
-| ✔ `X \| None` options are silently dropped | Use a plain type with a default |
-| ✔ Combined `default_member_permissions` makes sync fail | Pass one flag |
-| `nsfw=True` is not sent to Discord | Set it another way |
-| `bot_has_permissions` reads an attribute Hikari members do not have | Write a custom check |
 | No autocomplete (an empty list is returned) | — |
 
 ## Components and pipeline
@@ -59,7 +52,4 @@ Upgrade with `pip install -U sosad`.
 | Issue | Workaround |
 |---|---|
 | ✔ Button/select handlers receive `InteractionContext`, not `ComponentContext` | Use `ctx.interaction` |
-| ✔ Middleware cannot catch handler errors | Use `on_error` |
-| ✔ Bare `@bot.event` registers nothing | Write `@bot.event()` |
 | Persistent views are not restored after restart | Use fixed handlers |
-| Paginator sends a new message on each click | — |

@@ -8,6 +8,7 @@ from typing import Any
 
 import hikari
 
+from sosad.commands.annotations import unwrap_optional
 from sosad.commands.models import (
     CommandGroupMeta,
     OptionDescriptor,
@@ -61,11 +62,12 @@ def _extract_options(
         if isinstance(param.default, _InjectMarker):
             continue
 
+        ann, optional = unwrap_optional(ann)
         option_type = _TYPE_MAP.get(ann)
         if option_type is None:
             continue
 
-        required = param.default is inspect.Parameter.empty
+        required = param.default is inspect.Parameter.empty and not optional
         desc = descriptions.get(name, name.replace("_", " ").title())
         options.append(
             OptionDescriptor(

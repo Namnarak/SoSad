@@ -12,10 +12,10 @@ Every check must pass. A failed check raises `CheckFailed`.
 | `guild_only()`, `in_guild()` | Used in a server |
 | `dm_only()` | Used in a direct message |
 | `requires_permissions(*perms)` | The member has all listed permissions |
-| `has_permissions(*perms)` | The member has the **first** listed permission |
+| `has_permissions(*perms)` | The member has all listed permissions |
 | `has_role(*role_ids)` | The member has any listed role |
 | `is_owner(*user_ids)` | The author is listed. With no IDs it always fails |
-| `bot_has_permissions(*perms)` | Currently broken. Write a custom check |
+| `bot_has_permissions(*perms)` | The bot has all listed permissions in the channel |
 
 ### Custom checks
 
